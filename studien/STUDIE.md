@@ -449,3 +449,15 @@ Werte (Historie, Performance-Seite, gehaltene Positionen bleiben). Am 27.11. ste
 
 Daten neu aufgebaut am 28.11.2026 (`fetch2.py`, Yahoo bis 27.11.; Fed-TIPS-Kurve, Cleveland-Fed-Inflationserwartung, BoE-Gold);
 die gespeicherten Ergebnisse wurden damit exakt reproduziert. Skripte und Tabellen: `lang1987/`.
+
+### Abschlussprüfung 28.11.2026 (keine weitere Optimierung)
+
+| Prüfung | Ergebnis | Folge |
+|---|---|---|
+| levGTAA Vol-Target-Fenster 21/42/63 – 42/63/84 – 63/84/126 | praktisch identisch (Sharpe 0,888–0,889, MaxDD −52,9 %) | 42/63/84 bleibt |
+| levGTAA Tilt 45/55 … 10/90 | glatter, stetiger Verlauf; Plateau 30/70–20/80 (Sharpe 0,80–0,81, Ø MaxDD −53 %), 40/60: 0,791 / −55,5 % | **offene Entscheidung des Nutzers** (40/60 war festgelegt); 30/70 wäre robuster, ohne bekannten ökonomischen Grund für die stärkere Platz-2-Gewichtung |
+| 1xGTAA Gewichte 50/50 – 40/60 – 30/70 (echte Assets) | 40/60 und 30/70 gleich (Sharpe 1,16), 50/50 schlechter (1,07) | 40/60 bleibt |
+| MR-Tilt 1/2 – 1/3 – 1/4 | 1/2: kleinerer MaxDD (−28,8 vs. −36,2 %), aber CAGR 15,9 statt 17,9 %; 1/3 kleinster Regret | Rendite-Risiko-Präferenz, 1/3–2/3 bleibt |
+| MR S/L-Nachbarn | geglättete Umgebung: Sharpe 0,802 / 0,803 / 0,802 (aktuell / S 100–150 / L 200–275), MaxDD −37,6 / −38,5 / −36,3 %; Punkt- und Umgebungssicht widersprechen sich | unverändert |
+| levTips Bot gegen Studie | gleiche Daten: 0 von 5.763 Tagen abweichend; Kursreihen ab 2005 identisch; Unterschiede nur durch den späteren Datenstart des Bots (Pfadabhängigkeit der 10-Tage-Sperre) | Logik bestätigt |
+
