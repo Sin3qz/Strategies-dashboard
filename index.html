@@ -1546,6 +1546,7 @@
     });
     const lead = rows[0];
     if (lead && lead.r['1'] < 0) lines.push(`${NM(lead.asset)} steht trotz ${spct(lead.r['1'], 1)} im letzten Monat vorn, weil die Summe über ${P.lookbacks.join('/')} Monate zählt.`);
+    if (x.next) lines.push(`Für diesen Schlusskurs gilt noch Momentum ${P.lookbacks.join('/')} und SMA${P.S} > SMA${P.L}; ab dem Schluss vom ${deDate(x.next.from)} rechnet der Bot mit Momentum ${x.next.lookbacks.join('/')} und SMA${x.next.S} > SMA${x.next.L}.`);
     if (mode === 'today') lines.push(`Simuliert ohne Cooldown. Der Bot handelt nur, wenn die Sperre frei ist (aktuell ${e.cooldown_now ? `noch ${e.cooldown_now} Handelstage gesperrt` : 'frei'}).`);
     else lines.push(`Entschieden auf dem Schluss vom ${deDate(x.date)}; danach ${P.cooldown} Handelstage Sperre. Aktuell ${e.cooldown_now ? `noch ${e.cooldown_now} Handelstage gesperrt` : 'frei – der Bot wechselt, sobald das Tagessignal abweicht'}.`);
     why(box, lines);
@@ -1567,6 +1568,7 @@
       mode === 'today' ? `Simuliert ohne Cooldown; gehalten wird ${{MARKET: 'Markt', IEF: '3x IEF', CASH: 'Cash/Geldmarkt'}[x.held]}${e.cooldown_now ? `, noch ${e.cooldown_now} Handelstage Sperre` : ', Sperre frei'}.`
         : `Gewechselt auf dem Schluss vom ${deDate(x.date)}; nach jedem Wechsel ${x.params.cooldown} Handelstage Sperre (aktuell ${e.cooldown_now ? `noch ${e.cooldown_now}` : 'frei'}).`,
     ]);
+    if (x.next) why(box, [`Für diesen Schlusskurs gelten noch SMA${S.sma} (S&P) und SMA${T.sma} (TIPS); ab dem Schluss vom ${deDate(x.next.from)} rechnet der Bot mit SMA${x.next.spy_sma} und SMA${x.next.tips_sma}.`]);
     const w = x.state === 'MARKET' ? {SP500: 1} : x.state === 'IEF' ? {UST_IEF: 1} : {};
     resultChips(box, 'levtipsregime', w, x.state === 'CASH' ? 1 : 0);
   };
