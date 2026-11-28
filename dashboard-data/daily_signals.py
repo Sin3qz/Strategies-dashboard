@@ -189,7 +189,11 @@ elif mode == "1xgtaa":
         rows.sort(key=lambda r: r["pos"] or 99)
         return {"date": iso(idx[i]), "rows": rows, "cash": num(1 - sum(tgt.values()), 4), "cooldown": int(cds[i]),
                 "params": {"S": P1["S"], "L": P1["L"], "N": P1["N"], "weights": list(P1["weights"]),
-                           "lookbacks": list(P1["lookbacks"]), "cooldown": P1["cooldown_days"]}}
+                           "lookbacks": list(P1["lookbacks"]), "cooldown": P1["cooldown_days"]},
+                # Parameter-Stichtag: neue Werte, falls fuer diesen Schlusskurs noch die alten gelten
+                "next": ({"S": CFG["S"], "L": CFG["L"], "lookbacks": list(CFG["lookbacks"]),
+                          "from": (pd.Timestamp(CFG["prev"]["until"]) + pd.offsets.BDay(1)).date().isoformat()}
+                         if CFG.get("prev") and (P1["S"], P1["L"], tuple(P1["lookbacks"])) != (CFG["S"], CFG["L"], tuple(CFG["lookbacks"])) else None)}
     sig = [G.alloc_signature(a) for a in allocs]
     EX = {"today": ex_1x(len(idx) - 1), "held": ex_1x(last_change(sig)), "cooldown_now": int(cds[-1])}
 
@@ -240,7 +244,10 @@ else:  # levtips
         if three:
             rows.append(row("US-Treasury 20y+", C.TLT_TICKER, tlt, C.TLT_SMA))
         return {"date": iso(grid[i]), "rows": rows, "state": names[int(tgt[i])], "held": names[int(alloc[i])],
-                "cooldown": int(rem[i]), "params": {"cooldown": C.COOLDOWN_DAYS, "spy_sma": n_spy, "tips_sma": n_tips}}
+                "cooldown": int(rem[i]), "params": {"cooldown": C.COOLDOWN_DAYS, "spy_sma": n_spy, "tips_sma": n_tips},
+                # Parameter-Stichtag: neue Linien, falls fuer diesen Schlusskurs noch die alten gelten
+                "next": ({"spy_sma": C.SPY_SMA, "tips_sma": C.TIPS_SMA, "from": str(C.PARAM_SWITCH)[:10]}
+                         if hasattr(C, "PARAM_SWITCH") and (n_spy, n_tips) != (C.SPY_SMA, C.TIPS_SMA) else None)}
     EX = {"today": ex_tips(len(grid) - 1), "held": ex_tips(last_change(list(alloc))), "cooldown_now": int(rem[-1])}
 
 df.to_csv(out, index=False)
