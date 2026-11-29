@@ -444,7 +444,7 @@ zusammen mit Ø MaxDD und schlechtestem Teilzeitraum; keine katastrophalen Drawd
 Keine Änderung ist signifikant besser – das ist bei Plateaus zu erwarten. Die Wahl folgt der Regel, nicht einzelnen Backtest-Rängen.
 **Methodischer Zusatz:** Gewählt wird ein Wert, der unter *allen* vernünftigen Auswahlregeln gut abschneidet (`robust_*.csv`), nicht der Sieger einer einzelnen Regel – sonst wechselt der „beste“ Wert mit jeder neuen Sicht.
 
-Umstellung per Stichtag: levGTAA und levTips für Entscheidungen ab dem Schluss vom 30.11.2026, 1xGTAA ab 01.12.2026; davor laufen die alten
+Umstellung per Stichtag: levTips und 1xGTAA ab dem Schluss vom 27.11.2026 (erster Handel danach am 30.11.), levGTAA ab der Monatsentscheidung zum 30.11.2026 (Vorschau seit 31.10.); davor laufen die alten
 Werte (Historie, Performance-Seite, gehaltene Positionen bleiben). Am 27.11. stehen bei levTips alte und neue Regel auf Cash ohne Sperre.
 
 Daten neu aufgebaut am 28.11.2026 (`fetch2.py`, Yahoo bis 27.11.; Fed-TIPS-Kurve, Cleveland-Fed-Inflationserwartung, BoE-Gold);
