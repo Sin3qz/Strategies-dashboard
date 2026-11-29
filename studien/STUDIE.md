@@ -504,3 +504,23 @@ levTipsRegime und 1xGTAA ab dem Schluss vom 27.11.2026 (an diesem Tag gleicher Z
 1xGTAA in der Sperre). Dashboard-Pipeline mit den geänderten Bots: alle Entscheidungen vor den Stichtagen identisch
 (0 abweichende Zellen in rund 12.000 Zeilen); die heute angezeigten Werte (84 Prüfwerte: Kurse, Renditen, SMA, Abstände,
 Trendanteile, Rangfolge, MR-Quoten aus allen 11.628 Varianten) unabhängig aus frischen Yahoo-Kursen nachgerechnet, ohne Abweichung.
+
+### Zweitrechnung 29.11.2026 (levTipsRegime und 1xGTAA, nochmals unabhängig)
+
+Skripte: `studien/festlegung2911/zweitrechnung/`. Erneut neuer Code (Schleife je Kombination statt vektorisiert), **frisch
+geladene Yahoo-Daten** und teils andere Ersatzreihen (Anleihe vor IEF: VFITX statt TNX-Formel; TIPS-Ersatz mit Duration 8;
+Produktkosten 0,95 % statt 0,85 % p. a.; lange levTips-Reihe ab 1993 statt 1987). Gleiche vorab festgelegte Regel
+(Plateau innerhalb 0,01, Schwerpunkt). Neu: **Block-Bootstrap** (300 Ziehungen, Blöcke im Mittel 126 Handelstage) der Plateau-Mitte.
+
+| | 1. Rechnung | 2. Rechnung | Bootstrap-Median (25–75 %) | Ergebnis |
+|---|---|---|---|---|
+| levTips S&P-SMA | 262,5 | 259,4 | 259 (248–268) | **260 bestätigt** |
+| levTips TIPS-SMA | 157 | 163,1 (5er-Raster) | 163 (158–169) | **160 bestätigt** (Mittel beider Rechnungen 160) |
+| 1xGTAA SMA kurz | 11,0 | 11,7 | 11,6 (8,9–16,1) | **10 bestätigt** (im Plateau, Abweichung < Unsicherheit) |
+| 1xGTAA SMA lang | 170,4 | 179,5 | 173,8 (161–198) | **170 bestätigt** (geglättet 0,893 bei Plateau-Maximum 0,894) |
+
+Nebenparameter in der Zweitrechnung: levTips TLT 200 und Cooldown 10 jeweils am besten (0,887); 1xGTAA Cooldown 10 am besten
+(0,902), Momentum 1/3/6/12 gleichauf mit 3/6/12 (0,902 vs. 0,896), schwächste Phase besser (0,834 vs. 0,809) → 1/3/6/12.
+Der Bootstrap zeigt auch, wie ungenau sich solche Längen grundsätzlich bestimmen lassen (TIPS 80-%-Bereich 153–209,
+1xGTAA lang 154–219): Werte innerhalb dieser Bereiche sind nicht unterscheidbar, deshalb gilt für spätere Änderungen
+die Signifikanz-Hürde.
