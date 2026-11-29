@@ -117,20 +117,23 @@ elif mode == "mrrebound":
     from strategies.constants import BASKETS, BASKET_LABELS, SMA_SHORT, SMA_LONG, REBOUND_DAYS, GATE_SMA, TILT
 
     def ex_mr(i):
-        GATE = R.gate_for(P.index[i]) if hasattr(R, "gate_for") else GATE_SMA      # Parameter-Stichtag
+        if hasattr(R, "params_for"):                                               # Parameter-Stichtag
+            LL, GATE = R.params_for(P.index[i])
+        else:
+            LL, GATE = SMA_LONG, (R.gate_for(P.index[i]) if hasattr(R, "gate_for") else GATE_SMA)
         Wt, _ = R.compute(P, [i])
         bks = []
         for b, lab in zip(BASKETS, BASKET_LABELS):
-            Wb, inf = DC.dip_weights(P, [i], [b], SMA_SHORT, SMA_LONG, REBOUND_DAYS, GATE, TILT)
+            Wb, inf = DC.dip_weights(P, [i], [b], SMA_SHORT, LL, REBOUND_DAYS, GATE, TILT)
             J = [R.AL.index(a) for a in b]
-            sma = {L: P[b].rolling(L).mean().iloc[i].values for L in set(SMA_SHORT) | set(SMA_LONG)}
+            sma = {L: P[b].rolling(L).mean().iloc[i].values for L in set(SMA_SHORT) | set(LL)}
             weak = np.zeros(len(b)); weak2 = np.zeros(len(b))
             for S in SMA_SHORT:
-                for L in SMA_LONG:
+                for L in LL:
                     x = sma[S] / sma[L] - 1
                     o = np.argsort(np.where(np.isnan(x), np.inf, x), kind="stable")[:2]
                     weak[o[0]] += 1; weak2[o[1]] += 1
-            nv = len(SMA_SHORT) * len(SMA_LONG)
+            nv = len(SMA_SHORT) * len(LL)
             rows = []
             for j, a in enumerate(b):
                 s = P[a]
@@ -142,9 +145,9 @@ elif mode == "mrrebound":
             bks.append({"label": lab, "rows": rows})
         return {"date": iso(P.index[i]), "baskets": bks, "w": {a: num(Wt[0][k], 4) for k, a in enumerate(R.AL)},
                 "cash": num(max(0.0, 1 - float(np.sum(Wt[0]))), 4),
-                "params": {"S": [SMA_SHORT[0], SMA_SHORT[-1]], "L": [SMA_LONG[0], SMA_LONG[-1]], "R": REBOUND_DAYS,
+                "params": {"S": [SMA_SHORT[0], SMA_SHORT[-1]], "L": [LL[0], LL[-1]], "R": REBOUND_DAYS,
                            "G": list(GATE), "tilt": [round(t / sum(TILT), 4) for t in TILT],
-                           "n": len(SMA_SHORT) * len(SMA_LONG) * len(REBOUND_DAYS) * len(GATE)}}
+                           "n": len(SMA_SHORT) * len(LL) * len(REBOUND_DAYS) * len(GATE)}}
     EX = {"today": ex_mr(len(P) - 1), "held": ex_mr(int(mrows[-1]))}
 
 elif mode == "1xgtaa":

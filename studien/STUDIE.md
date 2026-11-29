@@ -461,3 +461,66 @@ die gespeicherten Ergebnisse wurden damit exakt reproduziert. Skripte und Tabell
 | MR S/L-Nachbarn | geglättete Umgebung: Sharpe 0,802 / 0,803 / 0,802 (aktuell / S 100–150 / L 200–275), MaxDD −37,6 / −38,5 / −36,3 %; Punkt- und Umgebungssicht widersprechen sich | unverändert |
 | levTips Bot gegen Studie | gleiche Daten: 0 von 5.763 Tagen abweichend; Kursreihen ab 2005 identisch; Unterschiede nur durch den späteren Datenstart des Bots (Pfadabhängigkeit der 10-Tage-Sperre) | Logik bestätigt |
 
+
+## Festlegung 29.11.2026: unabhängige Neuberechnung und neuer Stand aller vier Strategien
+
+Skripte und Tabellen: `studien/festlegung2911/`. **Komplett neuer Code**, keine Bot-Module und keine früheren Studien-Skripte;
+nur Rohkurse (`lang1987/fetch*.py`). USD, synthetische Hebel (3 × Tagesrendite − 2 × T-Bill − 0,85 % p. a.), Cash mit T-Bill,
+0,1 % Kosten je umgeschichtetem Betrag, Handel zum Schluss des Folgetags, Gewichte laufen zwischen Umschichtungen mit.
+Ersatzreihen: 10-jährige Treasury aus `^TNX` (Duration 7,5; Korrelation 0,95 mit IEF), TLT-Signal vor 2002 VUSTX,
+TIPS vor 2001 aus TNX minus Breakeven (erwartete Inflation + Inflationsrisikoprämie der Cleveland Fed; gleiches Signal
+an 80 % der Tage wie echte TIPS – vor 2001 nur Gegenprobe), EM/EMU/Rohstoffe vor den ETFs VEIEX/VEURX/GSCI.
+
+**Eine Regel für alle Strategien (vor Ansicht der Ergebnisse festgelegt, mittendrin vereinheitlicht und auf alle
+angewendet):** Jeder Kandidat wird als Bereichsmittel seiner Nachbarschaft bewertet (keine Einzelwerte, weil die
+Flächen zackig sind). Plateau = alle Kandidaten innerhalb 0,01 Sharpe vom besten. Längen-Parameter: Mitte des Plateaus
+(größter Abstand zu den Klippen). Nicht geordnete Wahlen (Ranglisten, Bänder bei Gleichstand): schwächste Marktphase.
+Für die Festlegung muss ein Wert nicht signifikant besser sein; **künftige Änderungen müssen es sein.**
+
+| Strategie | Parameter | vorher | neu | Begründung |
+|---|---|---|---|---|
+| levGTAA | SMA kurz | 50 | **40** | ohne Bitcoin 1988–2026 bewertet (der Vorteil von 75–100 stammt nur aus 2–3 Bitcoin-Zyklen ab 2015; die Ø Bitcoin-Quote ist bei allen Längen ~25 %); Plateau 20–55, Mitte 37,5; 35/40 gleichauf, 40 mit besserer schwächster Phase (0,656 vs. 0,650); mit Bitcoin +0,008 Sharpe ggü. 50 (SE 0,010) |
+| levGTAA | Ranglisten, Band, VT, Tilt | 1/3/6/12+3/6/12, L 125–225, 55 %, 40/60 | unverändert | 1/3/6/12 bei allen 9 SMA-Längen vor 1/3/6/9; Band und VT flach; Tilt Vorgabe |
+| levTipsRegime | S&P-SMA / TIPS-SMA | 225 / 180 (davor 280 / 220) | **260 / 160** | Plateau S&P 250–275 × TIPS 140–170 (Kennzahl: Mittel aus Sharpe 1987–2026 und 2001–2026, Nachbarschaft ±20), Schwerpunkt 262,5/157; TIPS zweigipflig (140–160 und 200–220, Senke 170–190), 140–160 bei allen vier Kennzahlen knapp vorn; 225/180 war nicht besser als 280/220 |
+| levTipsRegime | TLT-SMA, Cooldown | 200, 10 | unverändert | am neuen Punkt jeweils am besten (Sharpe 0,850) |
+| 1xGTAA | SMA kurz / lang | 15 / 160 (davor 8 / 150) | **10 / 170** | zwei Datenbasen gleich gewichtet (Ersatzindizes 1996–2026, echte ETFs 2013–2026); Plateau kurz 5–20 × lang 150–200, Schwerpunkt 11/170 |
+| 1xGTAA | Momentum, Cooldown, Tilt | 1/3/6/12, 10, 40/60 | unverändert | 3/6/12 gewinnt auf Ersatzindizes, 1/3/6/12 auf echten ETFs (Gleichstand) → schwächste Phase → 1/3/6/12; Cooldown 10 einziger Wert im Plateau (0,906; 15: 0,877; 8: 0,847) |
+| MR-Rebound | Lang-SMA-Band / Gate | 175–250 / SMA100/200/250 | **200–275 / SMA200** | volles Raster 216 Kombinationen (S × L × R × Gate × Gewichtung, 5 Entscheidungstage); S 75–125 und R 42/50/56 klar am besten; Plateau L 200–275/G 200, L 200–275/G 100/200/250, L 175–250/G 200 → Mitte; Sharpe 0,710 statt 0,699, MaxDD −35 % statt −40 %, schwächste Phase 0,29 statt 0,26 |
+| MR-Rebound | Gewichtung | 1/3–2/3 | unverändert | 1/2–1/2 gleiche Sharpe, nur weniger Exposure (CAGR −1,6 Pp.); Rendite-/Risiko-Vorgabe wie der levGTAA-Tilt |
+
+**Wichtige Einzelergebnisse**
+
+- levGTAA ohne Bitcoin 1988–2026, Sharpe je SMA kurz: 20 0,645 · 30 0,661 · 35 0,665 · **40 0,666** · 45 0,661 · 50 0,657 · 60 0,651 · 75 0,644 · 100 0,647.
+  Bitcoin-Zeit 10/2015–11/2026 mit Bitcoin: 50 1,08 · 100 1,20; ohne Bitcoin im selben Zeitraum: 50 0,58 · 100 0,63 · 20 0,63.
+  Einzel-Trendfilter: Nasdaq am besten bei 30–50, Gold 30–75.
+- levTipsRegime Endkandidaten (Einzelpunkt, Cooldown 10, TLT 200): 260/160 Sharpe 0,822 (2001+: 0,989), MaxDD −50 %;
+  225/180 0,736 (0,898), −57 %; 280/220 0,787 (0,895), −50 %. Am 27.11.2026 ergeben alle drei Cash → kein Handel durch die Umstellung.
+- 1xGTAA: alte Werte 15/160 Platz 14, 8/150 Platz 29 von 144 (mittlerer Rang über drei Glättungsbreiten).
+- MR-Rebound Haupteffekte (Mittel über alle anderen Dimensionen): S 75–125 0,674 vs. 0,646/0,640; R 42/50/56 0,665 vs. 0,651/0,643;
+  L 200–275 0,657 ≈ 175–250 0,656 > 150–225 0,646; Gate 100/200/250 = 200 0,664 > 200/250/300 0,657 > 50/100/150 0,628.
+
+**Umsetzung und Prüfung:** levGTAA und MR-Rebound ab der Monatsentscheidung zum 30.11.2026 (Stichtag 31.10.2026),
+levTipsRegime und 1xGTAA ab dem Schluss vom 27.11.2026 (an diesem Tag gleicher Zustand wie vorher: levTips Cash,
+1xGTAA in der Sperre). Dashboard-Pipeline mit den geänderten Bots: alle Entscheidungen vor den Stichtagen identisch
+(0 abweichende Zellen in rund 12.000 Zeilen); die heute angezeigten Werte (84 Prüfwerte: Kurse, Renditen, SMA, Abstände,
+Trendanteile, Rangfolge, MR-Quoten aus allen 11.628 Varianten) unabhängig aus frischen Yahoo-Kursen nachgerechnet, ohne Abweichung.
+
+### Zweitrechnung 29.11.2026 (levTipsRegime und 1xGTAA, nochmals unabhängig)
+
+Skripte: `studien/festlegung2911/zweitrechnung/`. Erneut neuer Code (Schleife je Kombination statt vektorisiert), **frisch
+geladene Yahoo-Daten** und teils andere Ersatzreihen (Anleihe vor IEF: VFITX statt TNX-Formel; TIPS-Ersatz mit Duration 8;
+Produktkosten 0,95 % statt 0,85 % p. a.; lange levTips-Reihe ab 1993 statt 1987). Gleiche vorab festgelegte Regel
+(Plateau innerhalb 0,01, Schwerpunkt). Neu: **Block-Bootstrap** (300 Ziehungen, Blöcke im Mittel 126 Handelstage) der Plateau-Mitte.
+
+| | 1. Rechnung | 2. Rechnung | Bootstrap-Median (25–75 %) | Ergebnis |
+|---|---|---|---|---|
+| levTips S&P-SMA | 262,5 | 259,4 | 259 (248–268) | **260 bestätigt** |
+| levTips TIPS-SMA | 157 | 163,1 (5er-Raster) | 163 (158–169) | **160 bestätigt** (Mittel beider Rechnungen 160) |
+| 1xGTAA SMA kurz | 11,0 | 11,7 | 11,6 (8,9–16,1) | **10 bestätigt** (im Plateau, Abweichung < Unsicherheit) |
+| 1xGTAA SMA lang | 170,4 | 179,5 | 173,8 (161–198) | **170 bestätigt** (geglättet 0,893 bei Plateau-Maximum 0,894) |
+
+Nebenparameter in der Zweitrechnung: levTips TLT 200 und Cooldown 10 jeweils am besten (0,887); 1xGTAA Cooldown 10 am besten
+(0,902), Momentum 1/3/6/12 gleichauf mit 3/6/12 (0,902 vs. 0,896), schwächste Phase besser (0,834 vs. 0,809) → 1/3/6/12.
+Der Bootstrap zeigt auch, wie ungenau sich solche Längen grundsätzlich bestimmen lassen (TIPS 80-%-Bereich 153–209,
+1xGTAA lang 154–219): Werte innerhalb dieser Bereiche sind nicht unterscheidbar, deshalb gilt für spätere Änderungen
+die Signifikanz-Hürde.
