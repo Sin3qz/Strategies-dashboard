@@ -602,7 +602,7 @@ als die geometrische Mitte, wenn das Plateau schief oder zweigipflig ist.
 - **1xGTAA:** Einzelrundung 13,5 → 15 und 166,9 → 165 ergäbe 15/165 mit nur 27 %. Die Fläche fällt zu größeren kurzen SMAs schneller ab
   (kurz 8–12 je 38–42 %, 13: 34–35 %, 15–16: 26–30 %). Profil des langen SMA bei kurz 10: 140 16 % · 150 40 % · **155 42 %** · 160 39 % ·
   165 38 % · 170 31 % · 180 23 % · 190–205 9–12 % · 215–220 29–30 % (zweiter, schwächerer Hügel – deshalb wirkt das Plateau 142–226 so breit;
-  die robuste Spitze ist 150–165). → **SMA10 / SMA155**. Cooldown 10 (0,898) und Momentum 1/3/6/12 (gleichauf mit 3/6/12) am Punkt bestätigt.
+  die robuste Spitze ist 150–165). Paarvergleich siehe unten → **SMA10 / SMA160**. Cooldown 10 (0,898) und Momentum 1/3/6/12 (gleichauf mit 3/6/12) am Punkt bestätigt.
 - **levGTAA (gleichmäßiges Raster 20–100):** frische Rechnung Plateau 20–100 mit Mitte 60 – die Mitte liegt aber in einer Senke
   (60–80 nur 22–28 % im Plateau); zwei gute Bereiche 35–40 (bis 57 %) und 90–100 (~50 %). Erste Rechnung: Spitze 35–40 (66–67 %).
   Beide gemittelt: S35 62 %, S40 60 % (Unterschied innerhalb ±3 Pp. Zufallsschwankung) → **SMA40 bleibt**.
@@ -613,4 +613,17 @@ gegen 15/160: +16 Pp. (z 5,6), gegen 10/165: gleichauf (z 0,4) · levGTAA S35 ge
 Die geglätteten Sharpe-Werte dieser Punkte unterscheiden sich dabei nur um wenige Tausendstel – der Test misst Robustheit, nicht Rendite.
 
 **Endgültiger Stand 30.11.2026:** levGTAA SMA40 (übrige Parameter unverändert) · levTipsRegime S&P-SMA 265 / TIPS-SMA 165 / TLT 200 /
-Cooldown 10 · 1xGTAA SMA10 > SMA155, Momentum 1/3/6/12, Cooldown 10 · MR-Rebound S 75–125, L 200–275, R 42/50/56, Gate 200.
+Cooldown 10 · 1xGTAA SMA10 > SMA160, Momentum 1/3/6/12, Cooldown 10 · MR-Rebound S 75–125, L 200–275, R 42/50/56, Gate 200.
+
+**Paarvergleiche (30.11.2026), vorab festgelegte Kriterien:** Leistung (Sharpe, Sortino, CAGR, MaxDD, Calmar), gepaarter Block-Bootstrap
+der Sharpe-Differenz (1.000 Ziehungen), Teilzeiträume (6) und Blöcke (16), Halbzeiten, Robustheit (geglätteter Wert, schlechtester Nachbar,
+gepaarter Bootstrap-Anteil im Plateau). Regel: signifikanter Leistungsvorsprung (|z| > 2) entscheidet; sonst signifikanter Robustheitsvorsprung;
+sonst Gleichstand → geltender Wert.
+- levGTAA SMA35 vs. SMA40 (zwei Rechenwege, je mit/ohne Bitcoin): Sharpe-Differenz ≤ 0,001, z −0,29 … +0,17, Halbzeiten kippen,
+  Robustheit z 0,7 → Gleichstand → **SMA40 bleibt**.
+- 1xGTAA lang 155 vs. 160 (kurz 10): Ersatzindizes 0,690 vs. 0,709 (z −1,3; 160 besser in 12/16 Blöcken, beide Hälften), echte ETFs
+  1,063 vs. 1,084 (z −1,0; 14/16 Blöcke); Robustheit 46 % vs. 46 % (z 0,6) → kein Kriterium spricht für 155, Leistung und Beständigkeit
+  einheitlich für 160 → **160**.
+- 1xGTAA kurz 10 vs. 15: Leistung uneinheitlich (bei lang 155 15 knapp vorn, bei lang 160 10 vorn; alle |z| < 1); Robustheit 10/160 46 % vs.
+  15/160 38 % (z 2,65), 10/155 vs. 15/155 46 % vs. 40 % (z 2,0) → **10**.
+- Endgültig: **1xGTAA SMA10 > SMA160**.
