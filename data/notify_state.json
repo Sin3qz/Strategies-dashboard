@@ -5,8 +5,8 @@
   "date": "2026-11-27"
  },
  "mrrebound": {
-  "key": "INDIA|TLT_LONG",
-  "text": "33,0 % India · 14,1 % UST 7-10y",
+  "key": "INDIA",
+  "text": "32,2 % India",
   "date": "2026-11-27"
  },
  "1xgtaa": {
@@ -23,10 +23,10 @@
  "wf_levtipsregime": "Vorschau",
  "cash_levgtaa": {
   "level": "ok",
-  "date": "2026-11-29"
+  "date": "2026-11-30"
  },
  "cash_levtipsregime": {
   "level": "ok",
-  "date": "2026-11-29"
+  "date": "2026-11-30"
  }
 }
