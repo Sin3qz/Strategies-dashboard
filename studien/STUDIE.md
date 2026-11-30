@@ -524,3 +524,37 @@ Nebenparameter in der Zweitrechnung: levTips TLT 200 und Cooldown 10 jeweils am 
 Der Bootstrap zeigt auch, wie ungenau sich solche Längen grundsätzlich bestimmen lassen (TIPS 80-%-Bereich 153–209,
 1xGTAA lang 154–219): Werte innerhalb dieser Bereiche sind nicht unterscheidbar, deshalb gilt für spätere Änderungen
 die Signifikanz-Hürde.
+
+## Endgültige Festlegung 30.11.2026: dritte Rechnung, Out-of-Sample-Test, Stabilitätsregel
+
+Skripte: `studien/festlegung2911/drittrechnung/` (levGTAA, MR-Rebound, Out-of-Sample) und `zweitrechnung/` (levTips, 1xGTAA).
+Frische Yahoo-Daten, neuer Code, andere Ersatzreihen und Kosten als in den beiden ersten Rechnungen.
+
+**Methode (vorab festgelegt, für alle vier Strategien gleich):**
+1. Bereiche statt Einzelpunkte: Bewertung als Mittel der Nachbarschaft.
+2. Plateau = alle Kandidaten innerhalb 0,01 Sharpe vom besten; Kandidat = Plateau-Mitte.
+3. Block-Bootstrap (300 Ziehungen, Blöcke im Mittel 126 Tage): Unsicherheitsbereich der Plateau-Mitte.
+4. Out-of-Sample: Wahl in einer Zeithälfte, Prüfung in der anderen.
+5. **Stabilitätsregel:** Liegt der geltende Wert im Plateau und im mittleren Bootstrap-Bereich (25–75 %), bleibt er.
+   Eine Änderung braucht einen signifikanten Vorteil (gepaarter Bootstrap, z > 2, in langer Historie und Echtdaten-Phase).
+
+**Kernbefund Out-of-Sample:** Die Wahl innerhalb der Plateaus hat keine Vorhersagekraft. Korrelation der Sharpe-Profile zwischen den
+Zeithälften: levGTAA SMA kurz −0,57; levTips +0,39 (geglättet); 1xGTAA Ersatzindizes −0,82, echte ETFs +0,28; MR-Rebound L-Band −0,44.
+Die genaue Länge ist aus den Daten nicht bestimmbar; bestimmbar ist nur der Bereich. Deshalb Plateau-Mitte und danach einfrieren.
+
+| Strategie | Parameter | Wert | Plateau (3. Rechnung) | Bootstrap 25–75 % | Ergebnis |
+|---|---|---|---|---|---|
+| levGTAA | SMA kurz | 40 | 25–100 (ohne BTC; ≤ 20 schlechter) | 35–86 (Median 50) | bleibt |
+| levGTAA | Momentum | 1/3/6/12 + 3/6/12 | – | 1/3/6/9 − 1/3/6/12: ohne BTC z +1,1, mit BTC z −0,8 | bleibt (kein signifikanter Unterschied) |
+| levGTAA | Band SMA lang | 125–225 | 100–200 bis 150–250 alle 0,621–0,626 | – | bleibt |
+| levGTAA | Vol-Target | 55 % | 40–70 % und ohne alle 0,805–0,813 (mit BTC) | – | bleibt |
+| levTips | S&P-SMA | 260 | 240–275 | 248–268 (Median 259) | bleibt |
+| levTips | TIPS-SMA | 160 | 155–170 | 158–169 (Median 163) | bleibt |
+| levTips | TLT-SMA / Cooldown | 200 / 10 | jeweils bester Wert (0,887) | – | bleibt |
+| 1xGTAA | SMA kurz / lang | 10 / 170 | 5–20 / 150–240 | 8,9–16,1 / 161–198 | bleibt |
+| 1xGTAA | Momentum / Cooldown | 1/3/6/12 / 10 | 3/6/12 gleichauf (0,896 vs. 0,902); Cooldown 10 bester (0,902) | – | bleibt |
+| MR | S-Band | 75–125 | Bandbeginn 70–80 bester Bereich | – | bleibt |
+| MR | L-Band | 200–275 | Bandbeginn 180–230, Mitte 205 | 175–220 (Median 210) | bleibt |
+| MR | Rebound / Gate | 42/50/56 / SMA200 | jeweils bester Wert (0,705) | – | bleibt |
+
+**Endgültiger Stand 30.11.2026 = Stand der Festlegung 29.11.2026, unverändert.** Ab jetzt gilt die Signifikanz-Hürde.

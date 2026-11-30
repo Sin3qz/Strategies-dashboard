@@ -1,0 +1,1 @@
+Dritte Rechnung 30.11.2026. Benoetigt px.pkl aus ../zweitrechnung/data.py (plus BTC-USD und ^BSESN) und choose.py aus ../zweitrechnung.
