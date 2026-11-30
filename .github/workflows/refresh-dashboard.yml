@@ -16,10 +16,11 @@ on:
         description: "Test-Nachricht an dein ntfy-Topic senden"
         type: boolean
         default: false
-  # Nach jedem Merge von Code-Änderungen sofort neu rechnen (Daten-Commits unter data/ lösen nichts aus -> keine Schleife)
+  # Nach jedem Merge von Code-Änderungen sofort neu rechnen (Daten-Commits unter data/ und die vom Lauf gebaute index.html
+  # lösen nichts aus -> keine Schleife; Seitenänderungen gehören in dashboard-data/page.html)
   push:
     branches: [main]
-    paths: ["dashboard-data/**", ".github/workflows/refresh-dashboard.yml", "index.html"]
+    paths: ["dashboard-data/**", ".github/workflows/refresh-dashboard.yml"]
 
 permissions:
   contents: write
@@ -70,12 +71,17 @@ jobs:
             echo "::warning::Lauf fehlgeschlagen - Neustart in 5 Minuten"; sleep 300
             python3 dashboard-data/refresh.py "$RUNNER_TEMP/work"; }
 
+      # Seite immer aus dashboard-data/page.html bauen: so kann index.html nie hinter der Quelle zurueckliegen
+      - name: Seite bauen
+        if: always()
+        run: python3 dashboard-data/build_page.py
+
       - name: Commit und Push
         if: always()                                    # auch nach Fehlern: health.json zeigt auf der Seite, was los ist
         run: |
           git config --global user.name "Sin3qz"
           git config --global user.email "patrickdietrich2@gmail.com"
-          git add data
+          git add data index.html
           git diff --cached --quiet && echo "Keine Aenderung" && exit 0
           git commit -m "Dashboard-Daten aktualisiert"      # ohne [skip ci]: sonst baut GitHub Pages die Seite nicht neu
           for i in 1 2 3; do
