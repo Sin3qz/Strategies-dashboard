@@ -653,3 +653,26 @@ besserer Leistung oder – wenn die Leistung gleichauf ist – signifikant besse
   S45 51,3 % · S50 42 %. S35 gegen S40 +3,5 Pp. (z 6,9; Teilläufe +3,8 und +3,2). Ein früherer Lauf mit nur 400 Ziehungen (+0,8 Pp.) war zu klein.
 - Plateau: 35 und 40 in beiden Rechnungen im Plateau; Mitte der ersten Rechnung 37,5; Hauptgipfel der frischen Rechnung 35–40.
 - → **SMA35** (ab der Monatsentscheidung zum 30.11.2026; alle früheren Entscheidungen und die November-Vorschauen unverändert, durchweg Cash).
+
+## Nachtrag 30.11.2026 (3): 1xGTAA – Geldmarkt-Baustein und Cash im EUR-Geldmarkt (XEON), Signal bleibt BIL
+
+Skripte: `studien/festlegung2911/viertrechnung/cashvar.py`, `hurdle.py` (Entscheidungen mit dem Bot-Code, Kurve mit `equity.simulate`,
+echte Produkte in EUR, 12/2014–11/2026; USD-Geldmarkt zusätzlich bereinigt als BIL × USD/EUR, weil XFFE.DE bei Yahoo Fehlkurse hat).
+
+| Variante | Rangliste | Geldmarkt-Baustein gehalten als | leere Plätze | CAGR | Vola | Sharpe | Sortino |
+|---|---|---|---|---|---|---|---|
+| bisher Bot/Signalseite | 7 (Hürde BIL) | USD-Geldmarkt | USD-Geldmarkt | 15,62 % | 12,66 % | 1,158 | 1,658 |
+| bisher Performance-Seite | 7 | USD-Geldmarkt | XEON | 15,54 % | 12,43 % | 1,173 | 1,679 |
+| **neu** | **7 (Hürde BIL)** | **XEON** | **XEON** | 15,49 % | **12,32 %** | **1,179** | **1,686** |
+| Signal XEON (EUR) statt BIL | 7 | XEON | XEON | 14,93 % | 12,33 % | 1,138 | 1,625 |
+| Signal XEON in USD | 7 | XEON | XEON | 15,26 % | 12,30 % | 1,163 | 1,662 |
+| ohne Geldmarkt-Baustein | 6 | – | XEON | 14,87 % | 12,37 % | 1,131 | 1,614 |
+
+Gepaarter Bootstrap: alle Unterschiede nicht signifikant (z 0,3–0,9). Entscheidung nach Logik, gestützt von allen Kennzahlen:
+- Die Hürde gehört in die Währung der Signale (alle USD) → Signal BIL. Mit XEON als Signal wirkt sie kaum (EUR-Zins 2015–2022 negativ,
+  12-M-Rendite seit 2012 nur an 38 % der Tage > 0; Baustein nur an 1 % der Tage im Portfolio statt 6 %).
+- Gehalten wird Euro-Geld: Cash ist für einen Euro-Anleger nur in Euro risikolos; der USD-Geldmarkt ist eine Dollar-Position
+  (~9 % Wechselkurs-Vola p. a.), sein Mehrertrag seit 2014 kam aus der Euro-Schwäche, in den schlechtesten Aktienmonaten schützte er kaum.
+- Ein USD-Geldmarkt-Baustein bei EUR-Cash (Variante 2) bringt nichts gegenüber „alles XEON“: Der Nutzen des Bausteins ist die Hürde, nicht der Dollar.
+Umsetzung: nur Produkt (Bot `CASH_USD` → XEON, Dashboard Signalseite und Performance-Seite); Signale, Regeln, Parameter und alle
+Entscheidungen unverändert (geprüft: 0 Abweichungen).

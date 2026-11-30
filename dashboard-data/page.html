@@ -527,7 +527,7 @@
           <div class="sd-block-h"><span>So funktioniert die Strategie (Aufbau &amp; Parameter)</span><span></span></div>
           <dl class="sd-dl">
             <dt>Idee</dt><dd>Defensive, ungehebelte Rotation über sieben ETFs inklusive US-Geldmarkt.</dd>
-            <dt>Bausteine</dt><dd><span class="sd-dl-h">Signal (USD) → UCITS-ETF</span><span class="sd-dl-i">Nasdaq 100 (QQQ) → iShares <span class="sd-isin">IE00B53SZB19</span></span><span class="sd-dl-i">EM Small Caps (EEMS) → SPDR <span class="sd-isin">IE00B48X4842</span></span><span class="sd-dl-i">EMU Value (AW1T in USD) → Amundi <span class="sd-isin">LU1598690169</span></span><span class="sd-dl-i">US-Treasury 7-10y (IEF) → iShares <span class="sd-isin">IE00B1FZS798</span></span><span class="sd-dl-i">Gold (GLD) → Xetra-Gold <span class="sd-isin">DE000A0S9GB0</span></span><span class="sd-dl-i">Rohstoffe (DBC) → WisdomTree Enhanced Commodity <span class="sd-isin">IE00BYMLZY74</span></span><span class="sd-dl-i">US-Geldmarkt (BIL) → Xtrackers USD Overnight <span class="sd-isin">LU0321465469</span></span></dd>
+            <dt>Bausteine</dt><dd><span class="sd-dl-h">Signal (USD) → UCITS-ETF</span><span class="sd-dl-i">Nasdaq 100 (QQQ) → iShares <span class="sd-isin">IE00B53SZB19</span></span><span class="sd-dl-i">EM Small Caps (EEMS) → SPDR <span class="sd-isin">IE00B48X4842</span></span><span class="sd-dl-i">EMU Value (AW1T in USD) → Amundi <span class="sd-isin">LU1598690169</span></span><span class="sd-dl-i">US-Treasury 7-10y (IEF) → iShares <span class="sd-isin">IE00B1FZS798</span></span><span class="sd-dl-i">Gold (GLD) → Xetra-Gold <span class="sd-isin">DE000A0S9GB0</span></span><span class="sd-dl-i">Rohstoffe (DBC) → WisdomTree Enhanced Commodity <span class="sd-isin">IE00BYMLZY74</span></span><span class="sd-dl-i">Geldmarkt (Signal BIL, US-T-Bills) → Xtrackers EUR Overnight (XEON) <span class="sd-isin">LU0290358497</span></span></dd>
             <dt>Auswahl</dt><dd>Rangliste aller sieben nach Momentum = Summe der 1/3/6/12-Monatsrenditen; Trendfilter SMA10 &gt; SMA160 (ab dem Schluss vom 27.11.2026; davor SMA8/150).</dd>
             <dt>Gewichtung</dt><dd>Platz 1 = 40 %, Platz 2 = 60 %. Ein Platz wird nur gefüllt, wenn Trend positiv und Momentum &gt; 0, sonst bleibt sein Anteil Cash (kein Nachrücken).</dd>
             <dt>Risiko</dt><dd>ungehebelt · Cooldown 10 Handelstage nach jeder Umschichtung · kein zusätzliches Rebalancing (getestet: ohne Vorteil).</dd>
@@ -707,7 +707,7 @@
     NDX3: 0, SPX3: 0, BTC1: 1, BTCW: 1, UST3: 2, GOLD3: 3, MM: 7};
   const NAMES = {NASDAQ100: 'Nasdaq 100', SP500: 'S&P 500', BTC: 'Bitcoin', UST_IEF: 'UST 7-10y', TLT_LONG: 'UST 7-10y', GOLD: 'Gold',
     EM: 'Emerging Markets', INDIA: 'India', EM_SMALLCAP: 'EM Small Caps', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y',
-    COMMODITIES: 'Rohstoffe', CASH_USD: 'USD-Geldmarkt', CASH: 'Cash/Geldmarkt', cash: 'Cash/Geldmarkt',
+    COMMODITIES: 'Rohstoffe', CASH_USD: 'Geldmarkt', CASH: 'Cash/Geldmarkt', cash: 'Cash/Geldmarkt',
     NDX3: '3x Nasdaq 100', SPX3: '3x S&P 500', BTC1: '1x Bitcoin (iShares Bitcoin ETP)', BTCW: '1x Bitcoin (WisdomTree Physical)', UST3: '3x UST 7-10y', GOLD3: '3x Gold', MM: 'Geldmarkt-ETF (EUR)'};
   const LEV = {levgtaa: {NASDAQ100: 3, BTC: 1, UST_IEF: 3, GOLD: 3}, mrreboundgtaa: {NASDAQ100: 3, EM: 3, INDIA: 3, TLT_LONG: 3},
     '1xgtaa': {}, levtipsregime: {SP500: 3, BTC: 1, UST_IEF: 3}};
@@ -766,7 +766,7 @@
     inputs: ['strategies', 'allocations', 'daily_levgtaa', 'daily_mrrebound', 'daily_1xgtaa', 'daily_levtips'],
     fn: (strategies, allocations, daily_levgtaa, daily_mrrebound, daily_1xgtaa, daily_levtips) => {
       const names = {NASDAQ100: 'Nasdaq', BTC: 'Bitcoin', UST_IEF: 'UST 7-10y', TLT_LONG: 'UST 7-10y', GOLD: 'Gold', EM: 'EM', INDIA: 'India',
-        EM_SMALLCAP: 'EM Small', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y', COMMODITIES: 'Rohstoffe', CASH_USD: 'USD-Geldmarkt', SP500: 'S&P 500'};
+        EM_SMALLCAP: 'EM Small', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y', COMMODITIES: 'Rohstoffe', CASH_USD: 'Geldmarkt', SP500: 'S&P 500'};
       const label = {levgtaa: 'levGTAA', mrreboundgtaa: 'MR-Rebound-GTAA', '1xgtaa': '1xGTAA', levtipsregime: 'levTipsRegime'};
       const skip = ['date', 'cash', 'vt_factor', 'platz1', 'held', 'cooldown', 'btc_date', 'btc_final'];   // Hilfsspalten
       const isAsset = (c) => !skip.includes(c) && /^[A-Z][A-Z0-9_]*$/.test(c);   // nur Baustein-Spalten (z. B. NASDAQ100, CASH_USD)
@@ -806,7 +806,7 @@
     inputs: ['daily_levgtaa', 'daily_mrrebound', 'daily_1xgtaa', 'daily_levtips'],
     fn: (daily_levgtaa, daily_mrrebound, daily_1xgtaa, daily_levtips) => {
       const names = {NASDAQ100: 'Nasdaq', BTC: 'Bitcoin', UST_IEF: 'UST 7-10y', TLT_LONG: 'UST 7-10y', GOLD: 'Gold', EM: 'EM', INDIA: 'India',
-        EM_SMALLCAP: 'EM Small', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y', COMMODITIES: 'Rohstoffe', CASH_USD: 'USD-Geldmarkt'};
+        EM_SMALLCAP: 'EM Small', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y', COMMODITIES: 'Rohstoffe', CASH_USD: 'Geldmarkt'};
       const skip = ['date', 'cash', 'vt_factor', 'platz1', 'held', 'cooldown', 'btc_date', 'btc_final'];   // Hilfsspalten
       const isAsset = (c) => !skip.includes(c) && /^[A-Z][A-Z0-9_]*$/.test(c);   // nur Baustein-Spalten (z. B. NASDAQ100, CASH_USD)
       const p = (w) => (Math.round(w * 1000) / 10).toLocaleString('de-DE') + ' %';
@@ -1172,14 +1172,13 @@
     '1xgtaa': {NASDAQ100: ['iShares Nasdaq 100 UCITS ETF', 'IE00B53SZB19'], EM_SMALLCAP: ['SPDR MSCI EM Small Cap UCITS ETF', 'IE00B48X4842'],
       EMU_VALUE: ['Amundi MSCI EMU Value UCITS ETF', 'LU1598690169'], BONDS_7_10: ['iShares $ Treasury Bond 7-10yr UCITS ETF', 'IE00B1FZS798'],
       GOLD: ['Xetra-Gold', 'DE000A0S9GB0'], COMMODITIES: ['WisdomTree Enhanced Commodity UCITS ETF USD Acc', 'IE00BYMLZY74'],
-      CASH_USD: ['Xtrackers II USD Overnight Rate Swap UCITS ETF 1C', 'LU0321465469']},
+      CASH_USD: ['Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C (Geldmarkt-ETF, EUR)', 'LU0290358497']},
   };
   const DAILY_SRC = {levgtaa: 'daily_levgtaa', mrreboundgtaa: 'daily_mrrebound', '1xgtaa': 'daily_1xgtaa'};
-  // Cash/Geldmarkt: Empfehlung je Strategie (gehebelte Strategien und wikifolios in EUR; 1xGTAA wie sein eigener
-  // Geldmarkt-Baustein in USD)
+  // Cash/Geldmarkt: Empfehlung je Strategie – ueberall der EUR-Geldmarkt-ETF XEON (1xGTAA ab 30.11.2026 auch fuer seinen
+  // Geldmarkt-Baustein; dessen Signal bleibt BIL als Huerde in der Rangliste)
   const MM_EUR = ['Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C (Geldmarkt-ETF, EUR)', 'LU0290358497'];
-  const MM_USD = ['Xtrackers II USD Overnight Rate Swap UCITS ETF 1C (Geldmarkt-ETF, USD)', 'LU0321465469'];
-  const CASH_PROD = {levgtaa: MM_EUR, levtipsregime: MM_EUR, mrreboundgtaa: MM_EUR, '1xgtaa': MM_USD};
+  const CASH_PROD = {levgtaa: MM_EUR, levtipsregime: MM_EUR, mrreboundgtaa: MM_EUR, '1xgtaa': MM_EUR};
   const prodLine = (el, share, label, name, isin) => {
     const d = document.createElement('div');
     if (share != null) { const q = document.createElement('span'); q.className = 'sd-pq'; q.textContent = pct(share, Math.round(share * 1000) % 10 ? 1 : 0); d.append(q, ' '); }
