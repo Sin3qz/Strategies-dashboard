@@ -676,3 +676,5 @@ Gepaarter Bootstrap: alle Unterschiede nicht signifikant (z 0,3–0,9). Entschei
 - Ein USD-Geldmarkt-Baustein bei EUR-Cash (Variante 2) bringt nichts gegenüber „alles XEON“: Der Nutzen des Bausteins ist die Hürde, nicht der Dollar.
 Umsetzung: nur Produkt (Bot `CASH_USD` → XEON, Dashboard Signalseite und Performance-Seite); Signale, Regeln, Parameter und alle
 Entscheidungen unverändert (geprüft: 0 Abweichungen).
+
+Ausführliche Auswertung inkl. Signalwährung (USD vs. EUR), Entscheidung und offene Punkte: `studien/1xgtaa_geldmarkt_waehrung.md`.
