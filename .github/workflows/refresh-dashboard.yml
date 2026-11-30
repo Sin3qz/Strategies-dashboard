@@ -38,6 +38,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.PAT_PUSH || github.token }}
+          # neuester Stand der Branch beim Start (nicht der Stand bei Erstellung des Laufs): ein Lauf, der hinter einem
+          # anderen in der Warteschlange stand, rechnet sonst auf einem alten Stand und kollidiert beim Push
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
@@ -84,8 +87,11 @@ jobs:
           git add data index.html
           git diff --cached --quiet && echo "Keine Aenderung" && exit 0
           git commit -m "Dashboard-Daten aktualisiert"      # ohne [skip ci]: sonst baut GitHub Pages die Seite nicht neu
+          # Konflikt nur moeglich in erzeugten Dateien (dieser Lauf aendert gespeicherte Positionen nie): dann gelten die eben
+          # frisch berechneten Daten (-X theirs = dieser Commit); abgebrochenen Rebase vor dem naechsten Versuch aufraeumen
           for i in 1 2 3; do
-            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git rebase --abort 2>/dev/null || true
             echo "Push fehlgeschlagen ($i/3) - neuer Versuch in 15 s"; sleep 15
           done
           exit 1
