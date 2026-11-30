@@ -36,7 +36,7 @@ WIKIFOLIOS = {
     "levgtaa": dict(symbol="wfxlevgtaa", strategy="levGTAA", bt_cagr=0.319, bt_maxdd=-0.43, bt_sortino=1.23,
                     bt_label="Freigabe-Backtest 1993+ laut Bot-Repo mit den früheren Parametern (1/3/6/9 + 3/6/12, SMA30; Anleihe-Baustein 3x IEF, Signal TLT); Langzeitprüfung der aktuellen Parameter in studien/STUDIE.md"),
     "levtipsregime": dict(symbol="wfxtipsreg", strategy="levTipsRegime", bt_cagr=0.361, bt_maxdd=-0.49, bt_sortino=1.13,
-                          bt_label="Backtest 10/2004+ mit den früheren Linien S&P-SMA 280 / TIPS-SMA 220 (100 % 3x S&P 500, 3x IEF bei TIPS < SMA220 und TLT > SMA200, synthetisch); Bot ab dem Schluss vom 27.11.2026 mit S&P-SMA 260 / TIPS-SMA 160, Langzeitprüfung in studien/STUDIE.md"),
+                          bt_label="Backtest 10/2004+ mit den früheren Linien S&P-SMA 280 / TIPS-SMA 220 (100 % 3x S&P 500, 3x IEF bei TIPS < SMA220 und TLT > SMA200, synthetisch); Bot ab dem Schluss vom 27.11.2026 mit S&P-SMA 265 / TIPS-SMA 165, Langzeitprüfung in studien/STUDIE.md"),
 }
 TZ = ZoneInfo("Europe/Berlin")
 NOW = dt.datetime.now(TZ)
@@ -458,7 +458,7 @@ MANIFEST = {
     "explain": ("explain.json", "Herleitung der Signale",
                 "Je Strategie alle Zwischenwerte (Renditen, Momentum, Trend, Ranglisten, Plätze, Vol-Target bzw. Abstände und Regeln) für das heute simulierte Signal und die Entscheidung der gehaltenen Position; gerechnet mit dem Code der Bot-Repos."),
     "daily_levtips": ("daily_levtips.csv", "levTipsRegime Tagessignal (simuliert)",
-                      "Für jeden US-Handelstag seit 02.01.2025 Markt (1) oder Cash (0) ohne Cooldown, die gehaltene Position und die Abstände von S&P 500 TR und TIPS zu den SMA des Bots (280/220, ab 27.11.2026 260/160); gerechnet mit levspybits.py aus levtipsregime-signalbot."),
+                      "Für jeden US-Handelstag seit 02.01.2025 Markt (1) oder Cash (0) ohne Cooldown, die gehaltene Position und die Abstände von S&P 500 TR und TIPS zu den SMA des Bots (280/220, ab 27.11.2026 265/165); gerechnet mit levspybits.py aus levtipsregime-signalbot."),
 }
 
 

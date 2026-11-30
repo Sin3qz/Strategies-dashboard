@@ -524,3 +524,132 @@ Nebenparameter in der Zweitrechnung: levTips TLT 200 und Cooldown 10 jeweils am 
 Der Bootstrap zeigt auch, wie ungenau sich solche Längen grundsätzlich bestimmen lassen (TIPS 80-%-Bereich 153–209,
 1xGTAA lang 154–219): Werte innerhalb dieser Bereiche sind nicht unterscheidbar, deshalb gilt für spätere Änderungen
 die Signifikanz-Hürde.
+
+## Endgültige Festlegung 30.11.2026: dritte Rechnung, Out-of-Sample-Test, Stabilitätsregel
+
+Skripte: `studien/festlegung2911/drittrechnung/` (levGTAA, MR-Rebound, Out-of-Sample) und `zweitrechnung/` (levTips, 1xGTAA).
+Frische Yahoo-Daten, neuer Code, andere Ersatzreihen und Kosten als in den beiden ersten Rechnungen.
+
+**Methode (vorab festgelegt, für alle vier Strategien gleich):**
+1. Bereiche statt Einzelpunkte: Bewertung als Mittel der Nachbarschaft.
+2. Plateau = alle Kandidaten innerhalb 0,01 Sharpe vom besten; Kandidat = Plateau-Mitte.
+3. Block-Bootstrap (300 Ziehungen, Blöcke im Mittel 126 Tage): Unsicherheitsbereich der Plateau-Mitte.
+4. Out-of-Sample: Wahl in einer Zeithälfte, Prüfung in der anderen.
+5. **Stabilitätsregel:** Liegt der geltende Wert im Plateau und im mittleren Bootstrap-Bereich (25–75 %), bleibt er.
+   Eine Änderung braucht einen signifikanten Vorteil (gepaarter Bootstrap, z > 2, in langer Historie und Echtdaten-Phase).
+
+**Kernbefund Out-of-Sample:** Die Wahl innerhalb der Plateaus hat keine Vorhersagekraft. Korrelation der Sharpe-Profile zwischen den
+Zeithälften: levGTAA SMA kurz −0,57; levTips +0,39 (geglättet); 1xGTAA Ersatzindizes −0,82, echte ETFs +0,28; MR-Rebound L-Band −0,44.
+Die genaue Länge ist aus den Daten nicht bestimmbar; bestimmbar ist nur der Bereich. Deshalb Plateau-Mitte und danach einfrieren.
+
+| Strategie | Parameter | Wert | Plateau (3. Rechnung) | Bootstrap 25–75 % | Ergebnis |
+|---|---|---|---|---|---|
+| levGTAA | SMA kurz | 40 | 25–100 (ohne BTC; ≤ 20 schlechter) | 35–86 (Median 50) | bleibt |
+| levGTAA | Momentum | 1/3/6/12 + 3/6/12 | – | 1/3/6/9 − 1/3/6/12: ohne BTC z +1,1, mit BTC z −0,8 | bleibt (kein signifikanter Unterschied) |
+| levGTAA | Band SMA lang | 125–225 | 100–200 bis 150–250 alle 0,621–0,626 | – | bleibt |
+| levGTAA | Vol-Target | 55 % | 40–70 % und ohne alle 0,805–0,813 (mit BTC) | – | bleibt |
+| levTips | S&P-SMA | 260 | 240–275 | 248–268 (Median 259) | bleibt |
+| levTips | TIPS-SMA | 160 | 155–170 | 158–169 (Median 163) | bleibt |
+| levTips | TLT-SMA / Cooldown | 200 / 10 | jeweils bester Wert (0,887) | – | bleibt |
+| 1xGTAA | SMA kurz / lang | 10 / 170 | 5–20 / 150–240 | 8,9–16,1 / 161–198 | bleibt |
+| 1xGTAA | Momentum / Cooldown | 1/3/6/12 / 10 | 3/6/12 gleichauf (0,896 vs. 0,902); Cooldown 10 bester (0,902) | – | bleibt |
+| MR | S-Band | 75–125 | Bandbeginn 70–80 bester Bereich | – | bleibt |
+| MR | L-Band | 200–275 | Bandbeginn 180–230, Mitte 205 | 175–220 (Median 210) | bleibt |
+| MR | Rebound / Gate | 42/50/56 / SMA200 | jeweils bester Wert (0,705) | – | bleibt |
+
+**Endgültiger Stand 30.11.2026 = Stand der Festlegung 29.11.2026, unverändert.** Ab jetzt gilt die Signifikanz-Hürde.
+
+## Nachtrag 30.11.2026 (2): Overfitting-Tests und ganzzahlige Plateau-Mitten (levTipsRegime 262/163, 1xGTAA 13/167)
+
+Skripte: `studien/festlegung2911/viertrechnung/` (frische Daten aus `zweitrechnung/data.py`).
+
+**Overfitting- und Robustheitstests (alle vier Strategien):**
+
+| Test | levGTAA | levTips | 1xGTAA | MR-Rebound |
+|---|---|---|---|---|
+| Monte-Carlo-Permutation (200×; Tagesrenditen gemeinsam umgeordnet, Raster jeweils neu optimiert) | p = 0,04 | p = 0,005 | p = 0,005 | p = 0,01 |
+| Deflated Sharpe Ratio | – | ≈ 1,0 | ≈ 1,0 | – |
+| CSCV-PBO der Punktwahl (16 Blöcke, 400 Aufteilungen) | – | 0,23–0,56 | 0,82–0,92 (Ersatz) / 0,22–0,33 (ETFs) | – |
+| OOS-Korrelation der Profile zwischen Zeithälften | −0,57 | +0,39 | −0,82 / +0,28 | −0,44 |
+| Walk-Forward (jährlich neu wählen) vs. Mittel aller Varianten | – | 0,83 vs. 0,83 | 0,67 vs. 0,68 | – |
+
+Ergebnis: Die Strategien haben echten Vorteil (Permutation, DSR); welche Länge innerhalb des Plateaus gewählt wird, ist
+aus den Daten nicht bestimmbar (PBO, OOS, Walk-Forward). Richtig ist daher die Plateau-Mitte, einmal festgelegt und eingefroren.
+Ensembles über das Plateau wären noch robuster (levTips 81er-Ensemble Sharpe 0,845/0,925 vs. Median der Einzelwerte 0,808/0,878),
+gewählt wurde aber bewusst ein Einzelwert (einfacher Handel).
+
+**Ganzzahlige Plateau-Mitten im Feinraster** (die Werte vom 29.11. waren auf das Raster gerundet):
+- levTipsRegime: Raster S&P 200–320 × TIPS 110–240 in 2er-Schritten (4.026 Kombinationen). Plateau S&P 240–274 × TIPS 154–172
+  (vollständig im Inneren), Mitte **262,2 / 163,2 → 262 / 163**; Bootstrap-Median 258/163; nur 1993+ 259/161; nur echte TIPS 261/164;
+  Minimax-Regret 272/170. TLT 200 und Cooldown 10 bestätigt (Cooldown zackig: 5 0,852 · 10 0,877 · 15 0,897; in der Vorrechnung 12 0,818).
+  Geglättet sind 260/160 und 262/163 gleich (0,872); die Einzelpunkt-Backtests unterscheiden sich um 0,06 Sharpe (Zufall einzelner Kreuzungen).
+- 1xGTAA: Raster kurz 1–30 (1er) × lang 110–270 (4er), beide Datenbasen. Plateau 6–24 × 142–226 (vollständig im Inneren), Mitte
+  **13,49 / 166,94 → 13 / 167**; Bootstrap-Median 13,7/166,3. Das frühere Raster (5, 8, 10, 12, 15, 18, 20, 25, 30; lang 100–250 in 10ern)
+  war unten dichter und zog die Mitte auf 10–11. Momentum 1/3/6/12 (gleichauf mit 3/6/12) und Cooldown 10 bestätigt.
+- Umsetzung ab dem Schluss vom 27.11.2026 (Stichtag unverändert): levTips Cash ohne Sperre, 1xGTAA in der Sperre → keine Änderung der
+  Positionen; alle Entscheidungen davor identisch (geprüft).
+
+### Gemeinsame Rundung auf das 5er-Raster (30.11.2026): levTipsRegime 265/165, 1xGTAA 10/165, levGTAA 40
+
+Fein suchen (1er/2er-Schritte), dann auf 5er runden – aber **nicht jeden Parameter einzeln**: Einzelrundung kann den Punkt
+diagonal in eine Ecke schieben (z. B. kurz hoch, lang runter) und bei 1xGTAA das Verhältnis der Linien verändern. Stattdessen
+werden die 5er-Punkte um die Mitte gemeinsam bewertet: geglätteter Wert genau am Punkt (aus dem feinen Raster) und **Anteil der
+Bootstrap-Ziehungen (300), in denen der Punkt im Plateau liegt**. Gewählt wird der Punkt mit dem höchsten Anteil. Das ist robuster
+als die geometrische Mitte, wenn das Plateau schief oder zweigipflig ist.
+
+- **levTipsRegime:** 265/165 49 % (geglättet 0,874, höchster Wert) · 260/165 45 % · 260/160 45 % · 265/160 44 % · 255/160 44 % ·
+  270/170 24 %. Streuung der Plateau-Mitte ±18 (S&P) / ±20 (TIPS). → **S&P 265 / TIPS 165** (Mitte 262,2/163,2).
+- **1xGTAA:** Einzelrundung 13,5 → 15 und 166,9 → 165 ergäbe 15/165 mit nur 27 %. Die Fläche fällt zu größeren kurzen SMAs schneller ab
+  (kurz 8–12 je 38–42 %, 13: 34–35 %, 15–16: 26–30 %). Profil des langen SMA bei kurz 10: 140 16 % · 150 40 % · **155 42 %** · 160 39 % ·
+  165 38 % · 170 31 % · 180 23 % · 190–205 9–12 % · 215–220 29–30 % (zweiter, schwächerer Hügel – deshalb wirkt das Plateau 142–226 so breit;
+  die robuste Spitze ist 150–165). Paarvergleich siehe unten → **SMA10 / SMA160**. Cooldown 10 (0,898) und Momentum 1/3/6/12 (gleichauf mit 3/6/12) am Punkt bestätigt.
+- **levGTAA (gleichmäßiges Raster 20–100):** frische Rechnung Plateau 20–100 mit Mitte 60 – die Mitte liegt aber in einer Senke
+  (60–80 nur 22–28 % im Plateau); zwei gute Bereiche 35–40 (bis 57 %) und 90–100 (~50 %). Erste Rechnung: Spitze 35–40 (66–67 %).
+  Beide gemittelt: S35 62 %, S40 60 % (Unterschied innerhalb ±3 Pp. Zufallsschwankung) → **SMA40 bleibt**.
+
+**Gepaarter Bootstrap (400 Ziehungen, gleiche Ziehungen für beide Punkte; gemessen wird, wie zuverlässig ein Punkt im Plateau liegt):**
+levTips 265/165 gegen 260/160: +8,8 Pp. (z 3,6), gegen 280/220: +50,7 Pp. (z 16,7) · 1xGTAA 10/155 gegen 10/170: +15,5 Pp. (z 6,1),
+gegen 15/160: +16 Pp. (z 5,6), gegen 10/165: gleichauf (z 0,4) · levGTAA S35 gegen S40: gleichauf (z 0,7), S40 gegen S50: +18,9 Pp. (z 11,3).
+Die geglätteten Sharpe-Werte dieser Punkte unterscheiden sich dabei nur um wenige Tausendstel – der Test misst Robustheit, nicht Rendite.
+
+**Endgültiger Stand 30.11.2026:** levGTAA SMA35 (übrige Parameter unverändert; siehe Entscheidung 30–50 unten) · levTipsRegime S&P-SMA 265 / TIPS-SMA 165 / TLT 200 /
+Cooldown 10 · 1xGTAA SMA10 > SMA160, Momentum 1/3/6/12, Cooldown 10 · MR-Rebound S 75–125, L 200–275, R 42/50/56, Gate 200.
+
+**Paarvergleiche (30.11.2026), vorab festgelegte Kriterien:** Leistung (Sharpe, Sortino, CAGR, MaxDD, Calmar), gepaarter Block-Bootstrap
+der Sharpe-Differenz (1.000 Ziehungen), Teilzeiträume (6) und Blöcke (16), Halbzeiten, Robustheit (geglätteter Wert, schlechtester Nachbar,
+gepaarter Bootstrap-Anteil im Plateau). Regel: signifikanter Leistungsvorsprung (|z| > 2) entscheidet; sonst signifikanter Robustheitsvorsprung;
+sonst Gleichstand → geltender Wert.
+- levGTAA SMA35 vs. SMA40 (zwei Rechenwege, je mit/ohne Bitcoin): Sharpe-Differenz ≤ 0,001, z −0,29 … +0,17, Halbzeiten kippen,
+  Robustheit z 0,7 → Gleichstand → **SMA40 bleibt**.
+- 1xGTAA lang 155 vs. 160 (kurz 10): Ersatzindizes 0,690 vs. 0,709 (z −1,3; 160 besser in 12/16 Blöcken, beide Hälften), echte ETFs
+  1,063 vs. 1,084 (z −1,0; 14/16 Blöcke); Robustheit 46 % vs. 46 % (z 0,6) → kein Kriterium spricht für 155, Leistung und Beständigkeit
+  einheitlich für 160 → **160**.
+- 1xGTAA kurz 10 vs. 15: Leistung uneinheitlich (bei lang 155 15 knapp vorn, bei lang 160 10 vorn; alle |z| < 1); Robustheit 10/160 46 % vs.
+  15/160 38 % (z 2,65), 10/155 vs. 15/155 46 % vs. 40 % (z 2,0) → **10**.
+- Endgültig: **1xGTAA SMA10 > SMA160**.
+
+**Unabhängige Schlussprüfung (30.11.2026): White's Reality Check** – ist irgendeine Alternative im Raster signifikant besser als der
+festgelegte Wert (mit Mehrfachtest-Korrektur)? 1.000 Ziehungen, Blocklängen 63/126/252 Tage, neue Zufallszahlen.
+
+| Strategie / Datenbasis | Alternativen | festgelegt besser als | bester Alternativwert (Vorsprung, z einzeln) | Reality Check p (63/126/252) |
+|---|---|---|---|---|
+| levTips 265/165, 1993–2026 | 182 | 85 % | 220/160 (+0,056, z 0,85) | 0,86 / 0,84 / 0,83 |
+| levTips 265/165, 2001–2026 | 182 | 91 % | 220/160 (+0,075, z 0,88) | 0,79 / 0,78 / 0,77 |
+| 1xGTAA 10/160, Ersatzindizes | 1.230 | 35 % | 28/150 (+0,073, z 1,74) | 0,63 / 0,61 / 0,56 |
+| 1xGTAA 10/160, echte ETFs | 1.230 | 97 % | 13/158 (+0,022, z 1,53) | 1,00 / 0,99 / 0,99 |
+| levGTAA S40 ohne BTC (frisch / erste Rechnung) | 16 | 100 % / 100 % | S35 (−0,001) | 0,98 / 0,96 |
+| levGTAA S40 mit BTC | 16 | 50 % | S95 (+0,017, z 0,48) | 0,54 |
+| MR-Rebound | 24 | 88 % | L 220–295 (+0,003, z 0,17) | 1,00 |
+
+Keine Alternative ist signifikant besser. Bei 1xGTAA (Ersatzindizes) haben 18 von 1.230 Alternativen einzeln z > 2 – zufällig erwartet ≈ 28;
+sie liegen alle im selben Bereich (kurz 5–14, lang 142–170) und sind auf den echten ETFs im Mittel schlechter (−0,009). Über beide
+Datenbasen ist 10/160 besser als 89 % aller Alternativen. **Die festgelegten Parameter sind damit bestätigt.**
+
+**levGTAA SMA kurz 30–50, endgültige Entscheidung (30.11.2026).** Vorab festgelegt: Ein Wert ersetzt den geltenden (40) nur bei signifikant
+besserer Leistung oder – wenn die Leistung gleichauf ist – signifikant besserer Robustheit. Zwei unabhängige Rechnungen, mit/ohne Bitcoin.
+- Leistung: alle gleichauf – gegen S40: S30 z −0,22/−0,25/−0,39, S35 z −0,28/+0,17/−0,15, S45 z −1,07/−1,36/−0,93, S50 z −0,61/−0,84/−0,98;
+  in 16 Blöcken je 5–8 Siege, Hälften kippen. Overfitting: Reality Check findet keinen signifikant besseren Wert.
+- Robustheit (Anteil von 2.000 Bootstrap-Ziehungen im Plateau, beide Rechnungen ohne Bitcoin): S30 56,0 % · **S35 61,1 %** · S40 57,5 % ·
+  S45 51,3 % · S50 42 %. S35 gegen S40 +3,5 Pp. (z 6,9; Teilläufe +3,8 und +3,2). Ein früherer Lauf mit nur 400 Ziehungen (+0,8 Pp.) war zu klein.
+- Plateau: 35 und 40 in beiden Rechnungen im Plateau; Mitte der ersten Rechnung 37,5; Hauptgipfel der frischen Rechnung 35–40.
+- → **SMA35** (ab der Monatsentscheidung zum 30.11.2026; alle früheren Entscheidungen und die November-Vorschauen unverändert, durchweg Cash).
