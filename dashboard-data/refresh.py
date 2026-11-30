@@ -34,9 +34,9 @@ SIG_COLS = {"levgtaa": ["baustein", "momentum", "trend", "vola", "ziel"],
 # Backtest-Kennzahlen aus strategies/constants.py der Bot-Repos (Stand Freigabe 29.09./17.10.2026)
 WIKIFOLIOS = {
     "levgtaa": dict(symbol="wfxlevgtaa", strategy="levGTAA", bt_cagr=0.319, bt_maxdd=-0.43, bt_sortino=1.23,
-                    bt_label="Freigabe-Backtest 1993+ laut Bot-Repo mit den früheren Parametern (1/3/6/9 + 3/6/12, SMA30; Anleihe-Baustein 3x IEF, Signal TLT); Langzeitprüfung der aktuellen Parameter in studien/STUDIE.md"),
+                    bt_label="Bot ab der Monatsentscheidung zum 30.11.2026 mit 1/3/6/12 + 3/6/12 und SMA35 (Langzeitprüfung in studien/STUDIE.md). Freigabe-Backtest 1993+ laut Bot-Repo, noch mit den früheren Parametern (1/3/6/9 + 3/6/12, SMA30; Anleihe-Baustein 3x IEF, Signal TLT)"),
     "levtipsregime": dict(symbol="wfxtipsreg", strategy="levTipsRegime", bt_cagr=0.361, bt_maxdd=-0.49, bt_sortino=1.13,
-                          bt_label="Backtest 10/2004+ mit den früheren Linien S&P-SMA 280 / TIPS-SMA 220 (100 % 3x S&P 500, 3x IEF bei TIPS < SMA220 und TLT > SMA200, synthetisch); Bot ab dem Schluss vom 27.11.2026 mit S&P-SMA 265 / TIPS-SMA 165, Langzeitprüfung in studien/STUDIE.md"),
+                          bt_label="Bot ab dem Schluss vom 27.11.2026 mit S&P-SMA 265 / TIPS-SMA 165 (Langzeitprüfung in studien/STUDIE.md). Freigabe-Backtest 10/2004+, noch mit den früheren Linien S&P-SMA 280 / TIPS-SMA 220 (100 % 3x S&P 500, 3x IEF bei TIPS < SMA220 und TLT > SMA200, synthetisch)"),
 }
 TZ = ZoneInfo("Europe/Berlin")
 NOW = dt.datetime.now(TZ)
