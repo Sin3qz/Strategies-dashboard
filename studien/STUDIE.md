@@ -558,3 +558,33 @@ Die genaue Länge ist aus den Daten nicht bestimmbar; bestimmbar ist nur der Ber
 | MR | Rebound / Gate | 42/50/56 / SMA200 | jeweils bester Wert (0,705) | – | bleibt |
 
 **Endgültiger Stand 30.11.2026 = Stand der Festlegung 29.11.2026, unverändert.** Ab jetzt gilt die Signifikanz-Hürde.
+
+## Nachtrag 30.11.2026 (2): Overfitting-Tests und ganzzahlige Plateau-Mitten (levTipsRegime 262/163, 1xGTAA 13/167)
+
+Skripte: `studien/festlegung2911/viertrechnung/` (frische Daten aus `zweitrechnung/data.py`).
+
+**Overfitting- und Robustheitstests (alle vier Strategien):**
+
+| Test | levGTAA | levTips | 1xGTAA | MR-Rebound |
+|---|---|---|---|---|
+| Monte-Carlo-Permutation (200×; Tagesrenditen gemeinsam umgeordnet, Raster jeweils neu optimiert) | p = 0,04 | p = 0,005 | p = 0,005 | p = 0,01 |
+| Deflated Sharpe Ratio | – | ≈ 1,0 | ≈ 1,0 | – |
+| CSCV-PBO der Punktwahl (16 Blöcke, 400 Aufteilungen) | – | 0,23–0,56 | 0,82–0,92 (Ersatz) / 0,22–0,33 (ETFs) | – |
+| OOS-Korrelation der Profile zwischen Zeithälften | −0,57 | +0,39 | −0,82 / +0,28 | −0,44 |
+| Walk-Forward (jährlich neu wählen) vs. Mittel aller Varianten | – | 0,83 vs. 0,83 | 0,67 vs. 0,68 | – |
+
+Ergebnis: Die Strategien haben echten Vorteil (Permutation, DSR); welche Länge innerhalb des Plateaus gewählt wird, ist
+aus den Daten nicht bestimmbar (PBO, OOS, Walk-Forward). Richtig ist daher die Plateau-Mitte, einmal festgelegt und eingefroren.
+Ensembles über das Plateau wären noch robuster (levTips 81er-Ensemble Sharpe 0,845/0,925 vs. Median der Einzelwerte 0,808/0,878),
+gewählt wurde aber bewusst ein Einzelwert (einfacher Handel).
+
+**Ganzzahlige Plateau-Mitten im Feinraster** (die Werte vom 29.11. waren auf das Raster gerundet):
+- levTipsRegime: Raster S&P 200–320 × TIPS 110–240 in 2er-Schritten (4.026 Kombinationen). Plateau S&P 240–274 × TIPS 154–172
+  (vollständig im Inneren), Mitte **262,2 / 163,2 → 262 / 163**; Bootstrap-Median 258/163; nur 1993+ 259/161; nur echte TIPS 261/164;
+  Minimax-Regret 272/170. TLT 200 und Cooldown 10 bestätigt (Cooldown zackig: 5 0,852 · 10 0,877 · 15 0,897; in der Vorrechnung 12 0,818).
+  Geglättet sind 260/160 und 262/163 gleich (0,872); die Einzelpunkt-Backtests unterscheiden sich um 0,06 Sharpe (Zufall einzelner Kreuzungen).
+- 1xGTAA: Raster kurz 1–30 (1er) × lang 110–270 (4er), beide Datenbasen. Plateau 6–24 × 142–226 (vollständig im Inneren), Mitte
+  **13,49 / 166,94 → 13 / 167**; Bootstrap-Median 13,7/166,3. Das frühere Raster (5, 8, 10, 12, 15, 18, 20, 25, 30; lang 100–250 in 10ern)
+  war unten dichter und zog die Mitte auf 10–11. Momentum 1/3/6/12 (gleichauf mit 3/6/12) und Cooldown 10 bestätigt.
+- Umsetzung ab dem Schluss vom 27.11.2026 (Stichtag unverändert): levTips Cash ohne Sperre, 1xGTAA in der Sperre → keine Änderung der
+  Positionen; alle Entscheidungen davor identisch (geprüft).
