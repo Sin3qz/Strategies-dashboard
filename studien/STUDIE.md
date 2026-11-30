@@ -599,8 +599,18 @@ als die geometrische Mitte, wenn das Plateau schief oder zweigipflig ist.
 
 - **levTipsRegime:** 265/165 49 % (geglättet 0,874, höchster Wert) · 260/165 45 % · 260/160 45 % · 265/160 44 % · 255/160 44 % ·
   270/170 24 %. Streuung der Plateau-Mitte ±18 (S&P) / ±20 (TIPS). → **S&P 265 / TIPS 165** (Mitte 262,2/163,2).
-- **1xGTAA:** Einzelrundung 13,5 → 15 und 166,9 → 165 ergäbe 15/165 mit nur 27 %. Die Fläche fällt zu größeren kurzen SMAs schneller ab:
-  kurz 8–12 × lang 160–165 je 38–41 %, 13: 34–35 %, 15–16: 26–29 %, lang 170 überall niedriger. → **SMA10 / SMA165** (38 %, geglättet 0,8975).
+- **1xGTAA:** Einzelrundung 13,5 → 15 und 166,9 → 165 ergäbe 15/165 mit nur 27 %. Die Fläche fällt zu größeren kurzen SMAs schneller ab
+  (kurz 8–12 je 38–42 %, 13: 34–35 %, 15–16: 26–30 %). Profil des langen SMA bei kurz 10: 140 16 % · 150 40 % · **155 42 %** · 160 39 % ·
+  165 38 % · 170 31 % · 180 23 % · 190–205 9–12 % · 215–220 29–30 % (zweiter, schwächerer Hügel – deshalb wirkt das Plateau 142–226 so breit;
+  die robuste Spitze ist 150–165). → **SMA10 / SMA155**. Cooldown 10 (0,898) und Momentum 1/3/6/12 (gleichauf mit 3/6/12) am Punkt bestätigt.
 - **levGTAA (gleichmäßiges Raster 20–100):** frische Rechnung Plateau 20–100 mit Mitte 60 – die Mitte liegt aber in einer Senke
   (60–80 nur 22–28 % im Plateau); zwei gute Bereiche 35–40 (bis 57 %) und 90–100 (~50 %). Erste Rechnung: Spitze 35–40 (66–67 %).
   Beide gemittelt: S35 62 %, S40 60 % (Unterschied innerhalb ±3 Pp. Zufallsschwankung) → **SMA40 bleibt**.
+
+**Gepaarter Bootstrap (400 Ziehungen, gleiche Ziehungen für beide Punkte; gemessen wird, wie zuverlässig ein Punkt im Plateau liegt):**
+levTips 265/165 gegen 260/160: +8,8 Pp. (z 3,6), gegen 280/220: +50,7 Pp. (z 16,7) · 1xGTAA 10/155 gegen 10/170: +15,5 Pp. (z 6,1),
+gegen 15/160: +16 Pp. (z 5,6), gegen 10/165: gleichauf (z 0,4) · levGTAA S35 gegen S40: gleichauf (z 0,7), S40 gegen S50: +18,9 Pp. (z 11,3).
+Die geglätteten Sharpe-Werte dieser Punkte unterscheiden sich dabei nur um wenige Tausendstel – der Test misst Robustheit, nicht Rendite.
+
+**Endgültiger Stand 30.11.2026:** levGTAA SMA40 (übrige Parameter unverändert) · levTipsRegime S&P-SMA 265 / TIPS-SMA 165 / TLT 200 /
+Cooldown 10 · 1xGTAA SMA10 > SMA155, Momentum 1/3/6/12, Cooldown 10 · MR-Rebound S 75–125, L 200–275, R 42/50/56, Gate 200.
