@@ -612,7 +612,7 @@ levTips 265/165 gegen 260/160: +8,8 Pp. (z 3,6), gegen 280/220: +50,7 Pp. (z 16,
 gegen 15/160: +16 Pp. (z 5,6), gegen 10/165: gleichauf (z 0,4) · levGTAA S35 gegen S40: gleichauf (z 0,7), S40 gegen S50: +18,9 Pp. (z 11,3).
 Die geglätteten Sharpe-Werte dieser Punkte unterscheiden sich dabei nur um wenige Tausendstel – der Test misst Robustheit, nicht Rendite.
 
-**Endgültiger Stand 30.11.2026:** levGTAA SMA40 (übrige Parameter unverändert) · levTipsRegime S&P-SMA 265 / TIPS-SMA 165 / TLT 200 /
+**Endgültiger Stand 30.11.2026:** levGTAA SMA35 (übrige Parameter unverändert; siehe Entscheidung 30–50 unten) · levTipsRegime S&P-SMA 265 / TIPS-SMA 165 / TLT 200 /
 Cooldown 10 · 1xGTAA SMA10 > SMA160, Momentum 1/3/6/12, Cooldown 10 · MR-Rebound S 75–125, L 200–275, R 42/50/56, Gate 200.
 
 **Paarvergleiche (30.11.2026), vorab festgelegte Kriterien:** Leistung (Sharpe, Sortino, CAGR, MaxDD, Calmar), gepaarter Block-Bootstrap
@@ -644,3 +644,12 @@ festgelegte Wert (mit Mehrfachtest-Korrektur)? 1.000 Ziehungen, Blocklängen 63/
 Keine Alternative ist signifikant besser. Bei 1xGTAA (Ersatzindizes) haben 18 von 1.230 Alternativen einzeln z > 2 – zufällig erwartet ≈ 28;
 sie liegen alle im selben Bereich (kurz 5–14, lang 142–170) und sind auf den echten ETFs im Mittel schlechter (−0,009). Über beide
 Datenbasen ist 10/160 besser als 89 % aller Alternativen. **Die festgelegten Parameter sind damit bestätigt.**
+
+**levGTAA SMA kurz 30–50, endgültige Entscheidung (30.11.2026).** Vorab festgelegt: Ein Wert ersetzt den geltenden (40) nur bei signifikant
+besserer Leistung oder – wenn die Leistung gleichauf ist – signifikant besserer Robustheit. Zwei unabhängige Rechnungen, mit/ohne Bitcoin.
+- Leistung: alle gleichauf – gegen S40: S30 z −0,22/−0,25/−0,39, S35 z −0,28/+0,17/−0,15, S45 z −1,07/−1,36/−0,93, S50 z −0,61/−0,84/−0,98;
+  in 16 Blöcken je 5–8 Siege, Hälften kippen. Overfitting: Reality Check findet keinen signifikant besseren Wert.
+- Robustheit (Anteil von 2.000 Bootstrap-Ziehungen im Plateau, beide Rechnungen ohne Bitcoin): S30 56,0 % · **S35 61,1 %** · S40 57,5 % ·
+  S45 51,3 % · S50 42 %. S35 gegen S40 +3,5 Pp. (z 6,9; Teilläufe +3,8 und +3,2). Ein früherer Lauf mit nur 400 Ziehungen (+0,8 Pp.) war zu klein.
+- Plateau: 35 und 40 in beiden Rechnungen im Plateau; Mitte der ersten Rechnung 37,5; Hauptgipfel der frischen Rechnung 35–40.
+- → **SMA35** (ab der Monatsentscheidung zum 30.11.2026; alle früheren Entscheidungen und die November-Vorschauen unverändert, durchweg Cash).
