@@ -627,3 +627,20 @@ sonst Gleichstand → geltender Wert.
 - 1xGTAA kurz 10 vs. 15: Leistung uneinheitlich (bei lang 155 15 knapp vorn, bei lang 160 10 vorn; alle |z| < 1); Robustheit 10/160 46 % vs.
   15/160 38 % (z 2,65), 10/155 vs. 15/155 46 % vs. 40 % (z 2,0) → **10**.
 - Endgültig: **1xGTAA SMA10 > SMA160**.
+
+**Unabhängige Schlussprüfung (30.11.2026): White's Reality Check** – ist irgendeine Alternative im Raster signifikant besser als der
+festgelegte Wert (mit Mehrfachtest-Korrektur)? 1.000 Ziehungen, Blocklängen 63/126/252 Tage, neue Zufallszahlen.
+
+| Strategie / Datenbasis | Alternativen | festgelegt besser als | bester Alternativwert (Vorsprung, z einzeln) | Reality Check p (63/126/252) |
+|---|---|---|---|---|
+| levTips 265/165, 1993–2026 | 182 | 85 % | 220/160 (+0,056, z 0,85) | 0,86 / 0,84 / 0,83 |
+| levTips 265/165, 2001–2026 | 182 | 91 % | 220/160 (+0,075, z 0,88) | 0,79 / 0,78 / 0,77 |
+| 1xGTAA 10/160, Ersatzindizes | 1.230 | 35 % | 28/150 (+0,073, z 1,74) | 0,63 / 0,61 / 0,56 |
+| 1xGTAA 10/160, echte ETFs | 1.230 | 97 % | 13/158 (+0,022, z 1,53) | 1,00 / 0,99 / 0,99 |
+| levGTAA S40 ohne BTC (frisch / erste Rechnung) | 16 | 100 % / 100 % | S35 (−0,001) | 0,98 / 0,96 |
+| levGTAA S40 mit BTC | 16 | 50 % | S95 (+0,017, z 0,48) | 0,54 |
+| MR-Rebound | 24 | 88 % | L 220–295 (+0,003, z 0,17) | 1,00 |
+
+Keine Alternative ist signifikant besser. Bei 1xGTAA (Ersatzindizes) haben 18 von 1.230 Alternativen einzeln z > 2 – zufällig erwartet ≈ 28;
+sie liegen alle im selben Bereich (kurz 5–14, lang 142–170) und sind auf den echten ETFs im Mittel schlechter (−0,009). Über beide
+Datenbasen ist 10/160 besser als 89 % aller Alternativen. **Die festgelegten Parameter sind damit bestätigt.**
