@@ -588,3 +588,19 @@ gewählt wurde aber bewusst ein Einzelwert (einfacher Handel).
   war unten dichter und zog die Mitte auf 10–11. Momentum 1/3/6/12 (gleichauf mit 3/6/12) und Cooldown 10 bestätigt.
 - Umsetzung ab dem Schluss vom 27.11.2026 (Stichtag unverändert): levTips Cash ohne Sperre, 1xGTAA in der Sperre → keine Änderung der
   Positionen; alle Entscheidungen davor identisch (geprüft).
+
+### Gemeinsame Rundung auf das 5er-Raster (30.11.2026): levTipsRegime 265/165, 1xGTAA 10/165, levGTAA 40
+
+Fein suchen (1er/2er-Schritte), dann auf 5er runden – aber **nicht jeden Parameter einzeln**: Einzelrundung kann den Punkt
+diagonal in eine Ecke schieben (z. B. kurz hoch, lang runter) und bei 1xGTAA das Verhältnis der Linien verändern. Stattdessen
+werden die 5er-Punkte um die Mitte gemeinsam bewertet: geglätteter Wert genau am Punkt (aus dem feinen Raster) und **Anteil der
+Bootstrap-Ziehungen (300), in denen der Punkt im Plateau liegt**. Gewählt wird der Punkt mit dem höchsten Anteil. Das ist robuster
+als die geometrische Mitte, wenn das Plateau schief oder zweigipflig ist.
+
+- **levTipsRegime:** 265/165 49 % (geglättet 0,874, höchster Wert) · 260/165 45 % · 260/160 45 % · 265/160 44 % · 255/160 44 % ·
+  270/170 24 %. Streuung der Plateau-Mitte ±18 (S&P) / ±20 (TIPS). → **S&P 265 / TIPS 165** (Mitte 262,2/163,2).
+- **1xGTAA:** Einzelrundung 13,5 → 15 und 166,9 → 165 ergäbe 15/165 mit nur 27 %. Die Fläche fällt zu größeren kurzen SMAs schneller ab:
+  kurz 8–12 × lang 160–165 je 38–41 %, 13: 34–35 %, 15–16: 26–29 %, lang 170 überall niedriger. → **SMA10 / SMA165** (38 %, geglättet 0,8975).
+- **levGTAA (gleichmäßiges Raster 20–100):** frische Rechnung Plateau 20–100 mit Mitte 60 – die Mitte liegt aber in einer Senke
+  (60–80 nur 22–28 % im Plateau); zwei gute Bereiche 35–40 (bis 57 %) und 90–100 (~50 %). Erste Rechnung: Spitze 35–40 (66–67 %).
+  Beide gemittelt: S35 62 %, S40 60 % (Unterschied innerhalb ±3 Pp. Zufallsschwankung) → **SMA40 bleibt**.
