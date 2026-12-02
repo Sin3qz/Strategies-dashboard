@@ -2,31 +2,31 @@
  "levgtaa": {
   "key": "CASH",
   "text": "100 % Cash",
-  "date": "2026-11-30"
+  "date": "2026-12-01"
  },
  "mrrebound": {
   "key": "INDIA",
-  "text": "32,4 % India",
-  "date": "2026-11-30"
+  "text": "32,6 % India",
+  "date": "2026-12-01"
  },
  "1xgtaa": {
-  "key": "CASH_USD",
-  "text": "60,0 % Geldmarkt",
-  "date": "2026-11-30"
+  "key": "CASH",
+  "text": "100 % Cash",
+  "date": "2026-12-01"
  },
  "levtips": {
   "key": "CASH",
   "text": "Cash",
-  "date": "2026-11-30"
+  "date": "2026-12-01"
  },
  "wf_levgtaa": "Vorschau",
  "wf_levtipsregime": "Vorschau",
  "cash_levgtaa": {
   "level": "ok",
-  "date": "2026-12-01"
+  "date": "2026-12-02"
  },
  "cash_levtipsregime": {
   "level": "ok",
-  "date": "2026-12-01"
+  "date": "2026-12-02"
  }
 }
