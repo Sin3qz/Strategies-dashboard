@@ -366,6 +366,39 @@ def stats(s):
     }, mr
 
 
+# Bausteine je Strategie fuer die Tabelle „Wertentwicklung der Bausteine“ (Strategie-Key wie in allocations.json,
+# Baustein-Name wie im Bot -> Produkt). Cash = Geldmarkt-ETF der wikifolios; 1xGTAA: Geldmarkt-Baustein laut MAP.
+ASSET_ROWS = {
+    "levgtaa": [(a, p) for a, p in MAP["levgtaa"].items()] + [("CASH", "MM")],
+    "levtipsregime": [("SP500", "SPX3"), ("UST_IEF", "UST3"), ("CASH", "MM")],
+    "1xgtaa": [(a, p) for a, p in MAP["1xgtaa"].items()],
+    "mrreboundgtaa": [(a, p) for a, p in MAP["mrrebound"].items()] + [("CASH", "MM")],
+}
+
+
+def asset_perf(prices, own):
+    """Rendite der gehandelten Produkte in EUR je Baustein: 1 Monat, seit Monatsbeginn (MTD), seit Jahresbeginn (YTD),
+    1 Jahr – aus den echten Schlusskursen (ohne Ersatzreihen), Basis = letzter Kurs am bzw. vor dem Stichtag."""
+    out = []
+    for strat, rows in ASSET_ROWS.items():
+        for asset, k in rows:
+            if k not in prices or k not in own:
+                continue
+            p = prices[k][prices[k].index <= own[k]].dropna()
+            if len(p) < 2:
+                continue
+            d, last = p.index[-1], float(p.iloc[-1])
+
+            def ret(cut, incl=False):
+                b = p[p.index <= cut] if incl else p[p.index < cut]
+                return round(last / float(b.iloc[-1]) - 1, 5) if len(b) else None
+            out.append({"strategy": strat, "asset": asset, "product": k, "name": PRODUCTS[k][0], "isin": PRODUCTS[k][1],
+                        "date": d.date().isoformat(), "price_eur": round(last, 4),
+                        "m1": ret(d - pd.DateOffset(months=1), True), "mtd": ret(d.replace(day=1)),
+                        "ytd": ret(pd.Timestamp(d.year, 1, 1)), "y1": ret(d - pd.DateOffset(years=1), True)})
+    return out
+
+
 def run(work, out_dir, grid_start="2009-01-01"):
     import pandas_market_calendars as mcal
     end = pd.Timestamp.today().normalize()
@@ -484,8 +517,9 @@ def run(work, out_dir, grid_start="2009-01-01"):
         if k in last and isin:                                 # ohne ISIN: nur Vergleichsmodell, nicht im Rechner
             px.append({"key": k, "name": name, "isin": isin, "ticker": LAST_PX.get(k, (t,))[0], "quote": ccy, "price_eur": round(last[k][0], 4),
                        "date": last[k][1]})
+    aperf = asset_perf(prices, own)
     for name, obj in (("perf_stats.json", st), ("monthly_returns.json", months), ("correlation.json", corr),
-                      ("tracking.json", track), ("prices.json", px)):
+                      ("tracking.json", track), ("prices.json", px), ("asset_perf.json", aperf)):
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
             json.dump(obj, f, ensure_ascii=False)
     return issues

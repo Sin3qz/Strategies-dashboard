@@ -129,6 +129,10 @@
   .sd th { color: var(--color-fg-muted); font-weight: 600; position: sticky; top: 0; background: var(--color-panel); }
   .sd th.n, .sd td.n { text-align: right; white-space: nowrap; }
   .sd td.k { font-weight: 600; white-space: nowrap; }
+  #assets-card tr.sd-grp td { font-weight: 700; padding-top: 10px; border-bottom: 1px solid var(--color-border-line); }
+  #assets-card .sd-held { color: var(--color-fg-muted); font-weight: 400; white-space: nowrap; }
+  #assets-card h3 small { font-weight: 400; color: var(--color-fg-muted); }
+  @media (max-width: 520px) { #assets-card td.k { white-space: normal; } #assets-card td, #assets-card th { padding-left: 4px; padding-right: 4px; } }
   .sd-calc td.k { white-space: normal; }
   .sd-calc .sd-prod { display: block; overflow-wrap: anywhere; }
   .sd td.heat { text-align: right; white-space: nowrap; }
@@ -628,6 +632,16 @@
         </table>
       </div>
       <p class="sd-note">„levTipsRegime (alte Regel ohne IEF)“ zeigt dieselbe Strategie ohne den neuen 3x-IEF-Zustand. In einer synthetischen Langzeitrechnung ab 2004 (3x-Indexrenditen) liegt die neue Regel vorn; seit 2014 mit echten Produkten etwa gleichauf.</p>
+    </div>
+    <div class="sd-card" id="assets-card">
+      <h3>Wertentwicklung der Bausteine (Produkte in EUR)<small class="sd-muted" data-draw="assetdate" data-source="asset_perf"></small></h3>
+      <div class="sd-tw">
+        <table data-source="asset_perf" data-row-key="strategy,asset">
+          <thead><tr><th data-field="name">Baustein</th><th class="n" data-field="m1">1 M</th><th class="n" data-field="mtd">MTD</th><th class="n" data-field="ytd">YTD</th><th class="n" data-field="y1">1 J</th></tr></thead>
+          <tbody data-draw="assetperf" data-source="asset_perf allocations"></tbody>
+        </table>
+      </div>
+      <p class="sd-note">Rendite der gehandelten Produkte in EUR aus echten Schlusskursen (USD- und Pence-Kurse mit EUR/USD bzw. EUR/GBP umgerechnet, keine Ersatzreihen): <b>1 M</b> = seit dem gleichen Tag des Vormonats, <b>MTD</b> = seit dem letzten Schluss des Vormonats, <b>YTD</b> = seit dem letzten Schluss des Vorjahres, <b>1 J</b> = seit dem gleichen Tag des Vorjahres. ● = hält der Bot gerade (mit Zielquote). Die Signalseite zeigt dagegen die Renditen der Signal-Ticker in USD, mit denen die Bots entscheiden.</p>
     </div>
     <div class="sd-grid2">
       <div class="sd-card" id="months-card">
@@ -1575,6 +1589,54 @@
         tr.appendChild(td);
       });
       tb.appendChild(tr);
+    });
+  });
+
+  // Wertentwicklung der Bausteine je Strategie (Produkte in EUR): 1 M, MTD, YTD, 1 J; ● = vom Bot gehalten
+  const AP_STRAT = [['levgtaa', 'levGTAA'], ['levtipsregime', 'levTipsRegime'], ['1xgtaa', '1xGTAA'], ['mrreboundgtaa', 'MR-Rebound']];
+  const apLabel = (r) => {
+    if (r.asset === 'CASH' || r.asset === 'CASH_USD') return r.product === 'MM' ? 'Geldmarkt (EUR, XEON)' : 'Geldmarkt (USD)';
+    const lev = (LEV[r.strategy] || {})[r.asset];
+    return (lev && lev > 1 ? lev + 'x ' : '') + (NAMES[r.asset] || r.asset);
+  };
+  const apHeld = (r, al) => {
+    const mine = al.filter((a) => a.strategy === r.strategy);
+    if (r.asset === 'CASH' || (r.strategy === '1xgtaa' && r.asset === 'CASH_USD')) {
+      const inv = mine.filter((a) => a.asset !== 'CASH' && a.asset !== 'CASH_USD').reduce((t, a) => t + Number(a.weight || 0), 0);
+      const own = r.strategy === '1xgtaa' ? mine.filter((a) => a.asset === 'CASH_USD').reduce((t, a) => t + Number(a.weight || 0), 0) : 0;
+      return mine.length ? Math.max(0, 1 - inv - own) + own : 0;
+    }
+    return mine.filter((a) => a.asset === r.asset).reduce((t, a) => t + Number(a.weight || 0), 0);
+  };
+  dash.draw('assetdate', (el) => {
+    const rows = rowsOf('asset_perf');
+    el.textContent = rows && rows.length ? ` · Stand ${deDate(rows.map((r) => r.date).sort().pop())}` : '';
+  });
+  dash.draw('assetperf', (tb) => {
+    const rows = rowsOf('asset_perf'), al = rowsOf('allocations') || [];
+    tb.replaceChildren();
+    if (!rows) return;
+    AP_STRAT.forEach(([key, title]) => {
+      const mine = rows.filter((r) => r.strategy === key);
+      if (!mine.length) return;
+      const trh = document.createElement('tr'); trh.className = 'sd-grp';
+      const th = document.createElement('td'); th.colSpan = 5; th.textContent = title; trh.appendChild(th); tb.appendChild(trh);
+      mine.forEach((r) => {
+        const tr = document.createElement('tr'); tr.dataset.key = r.strategy + ',' + r.asset;
+        const td0 = document.createElement('td'); td0.className = 'k';
+        td0.append(swatch(colorOf(r.asset === 'CASH' ? 'CASH' : r.asset)), document.createTextNode(' ' + apLabel(r)));
+        td0.title = `${r.name}${r.isin ? ' (' + r.isin + ')' : ''} · letzter Kurs ${num(r.price_eur, 2)} € am ${deDate(r.date)}`;
+        const w = apHeld(r, al);
+        if (w > 0.0005) {
+          const sm = document.createElement('small'); sm.className = 'sd-held';
+          sm.textContent = ` ● ${num(w * 100, 0)} %`; td0.appendChild(sm);
+        }
+        tr.appendChild(td0);
+        ['m1', 'mtd', 'ytd', 'y1'].forEach((c) => {
+          const td = document.createElement('td'); td.className = 'n'; td.textContent = FMT.spct1(r[c]); signClass(td, r[c]); tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
     });
   });
 
