@@ -66,3 +66,47 @@ bestimmt, was USD-Signale leicht begünstigt (durch die Nachbarschafts-Mittelung
 - Währungsgesicherte Produkte (z. B. EUR-hedged Nasdaq- oder Treasury-ETFs) für die Risiko-Bausteine: würde das USD-Risiko der
   Positionen entfernen; nicht getestet (kürzere Historie der Hedged-Klassen, Absicherungskosten ≈ Zinsdifferenz).
 - XFFE-Kursreihe bei Yahoo hat Fehlkurse (Tagessprünge bis 16 %): mit XEON entfällt das Problem für die Performance-Seite.
+
+## Nachtrag 04.12.2026: andere Körbe (EU50 statt EMU Value, EM breit statt EM Small Caps) in langer Historie
+
+Skripte: `studien/festlegung2911/viertrechnung/korb/basket.py`, `basket_eval.py`, Ergebnis `basket_eval.log`.
+Regel wie im Bot (1/3/6/12, Top 2 mit 40/60, Trend SMA_S > SMA_L, Cooldown 10, Handel am Folgetag, 0,1 % Kosten), gerechnet
+in EUR, Sharpe gegen den EUR-Geldmarkt. Mittel über die Nachbarschaft S 8/10/12 × L 150/160/170. Gepaarter Block-Bootstrap
+(Blocklänge 126, 1.000 Ziehungen). Datenketten mit Ersatzreihen (Indizes/Fonds statt UCITS-Produkte):
+EM breit VEIEX→EEM · EM Small Caps DGS (10/2007)→EEMS · EU50 FEZ (10/2002) · EMU Value: Fama-French „Europe BIG HiBM“
+(Value-Großwerte Europa inkl. UK, USD; wöchentliche Korrelation mit AW1T 0,93, EZU nur 0,87) → AW1T ab 08/2022 ·
+EMU breit VEURX→EZU→AW1T (so rechnet die Langhistorie des Bots) · Euro-Geldmarkt FRED-Tagesgeldsatz −0,1 % → XEON (2008) ·
+EURUSD FRED (vor 1999 DM/USD monatlich).
+
+**Körbe (Variante A: USD-Signale, Hürde BIL, gehalten XEON), Sharpe:**
+
+| Zeitraum | Bot: EM Small + EMU Value | EM breit + EMU Value | EM Small + EU50 | EM breit + EU50 | EM breit + EMU breit |
+|---|---|---|---|---|---|
+| 1997–2026 | – | **0,898** | – | – | 0,867 |
+| 11/2003–2026 | – | **0,917** | – | 0,895 | 0,901 |
+| 11/2008–2026 | 0,977 | 0,920 | **1,031** | 0,964 | 0,966 |
+
+MaxDD 2008+: −21,1 / −21,1 / −15,3 / −17,1 / −18,2 %. Kein Unterschied signifikant (|z| ≤ 0,74).
+- EU50 gegen EMU Value: Vorzeichen wechselt mit dem Zeitraum (2003+ Value vorn −0,022; 2008+ EU50 vorn +0,04 bis +0,055).
+  EU50 hatte in beiden Zeiträumen den kleineren MaxDD. Kein belastbarer Vorteil für eine Seite.
+- EM Small Caps gegen EM breit: Small Caps vorn (+0,057 mit Value, +0,067 mit EU50), aber nur ab 2008 prüfbar.
+- Folgerung nach der Stabilitätsregel (Änderung nur bei signifikantem Vorteil): **Korb bleibt**.
+
+**Die Geldmarkt-Fragen in allen Körben und Zeiträumen (10 Kombinationen), Differenz der Sharpe zu A:**
+
+| Variante | Spanne | Richtung |
+|---|---|---|
+| B gehalten USD-MM (Bot heute) | −0,013 bis −0,046 (z bis −1,4) | **10 von 10 schlechter**, Vola immer höher |
+| C Baustein USD-MM, leere Plätze XEON | −0,008 bis +0,013 (z ≤ 0,73) | gleichauf (8 von 10 minimal besser, mehr Vola) |
+| D ohne Hürde | −0,047 bis +0,032 | 7 von 10 schlechter |
+| E Hürde EUR-Geldmarkt (in USD) | −0,053 bis +0,001 | 7 von 10 schlechter, 3 gleich |
+| F/G/H EUR-Signale | −0,128 bis +0,032 | im Bot-Korb klar schlechter (−0,08 bis −0,11); mit EU50/EMU breit ab 2008 leicht besser |
+
+**Ergebnis:** Die Antworten der Studie vom 30.11. gelten auch in langer Historie und für andere Körbe: USD-Signale,
+Hürde BIL, gehalten XEON. Den USD-Geldmarkt als Baustein (Signal) im Korb zu führen und XEON zu halten ist schlüssig:
+Der Baustein misst die Opportunitätskosten in der Signalwährung; was gehalten wird, ist eine eigene Frage, und für einen
+Euro-Anleger ist nur Euro-Cash risikolos. Den USD-Geldmarkt zu halten, wenn der Baustein gewählt ist (C), bringt im Mittel
+keinen messbaren Vorteil, nur zusätzliches Wechselkursrisiko.
+
+Nebenbefund: Der Signal-Ticker AW1T.DE ist laut Yahoo der UBS MSCI EMU Value ETF (LU0950669845); gehalten wird der Amundi
+MSCI EMU Value (LU1598690169). Gleicher Index, für das Signal unerheblich.

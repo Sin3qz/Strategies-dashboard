@@ -1,0 +1,112 @@
+
+===== Fenster sehr lang (ab 1997): Auswertung 1997-01 bis 11/2026 =====
+-- Koerbe (Nachbarschaft S 8/10/12 x L 150/160/170; Punkt 10/160 in Klammern) --
+EM breit + EMU Value                     CAGR 15.62 % | Vola 15.77 % | Sharpe 0.898 (0.883) | Sortino 1.276 | MaxDD  -24.7 %
+EM breit + EMU breit (Langhistorie Bot)  CAGR 15.13 % | Vola 15.87 % | Sharpe 0.867 (0.843) | Sortino 1.233 | MaxDD  -27.9 % | gg. EM breit + E: -0.031 (z -0.68)
+   Sharpe 1./2. Haelfte (Variante A): EM breit + EMU Value 0.80/1.04 | EM breit + EMU breit ( 0.74/1.05
+-- Varianten, Korb EM breit + EMU Value --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 15.62 % | Vola 15.77 % | Sharpe 0.898 | MaxDD  -24.7 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 15.53 % | Vola 16.21 % | Sharpe 0.874 | MaxDD  -25.1 % | -0.025 (z -1.09)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 15.68 % | Vola 15.93 % | Sharpe 0.894 | MaxDD  -24.8 % | -0.004 (z -0.24)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 15.56 % | Vola 15.84 % | Sharpe 0.892 | MaxDD  -24.7 % | -0.007 (z -0.32)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.63 % | Vola 15.65 % | Sharpe 0.849 | MaxDD  -24.6 % | -0.049 (z -1.51)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 14.10 % | Vola 15.89 % | Sharpe 0.809 | MaxDD  -22.8 % | -0.089 (z -1.56)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.67 % | Vola 15.71 % | Sharpe 0.848 | MaxDD  -22.4 % | -0.050 (z -1.02)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 14.11 % | Vola 15.86 % | Sharpe 0.811 | MaxDD  -22.4 % | -0.088 (z -1.44)
+-- Varianten, Korb EM breit + EMU breit (Langhistorie Bot) --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 15.13 % | Vola 15.87 % | Sharpe 0.867 | MaxDD  -27.9 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 15.02 % | Vola 16.30 % | Sharpe 0.843 | MaxDD  -29.1 % | -0.024 (z -1.15)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 15.12 % | Vola 16.03 % | Sharpe 0.859 | MaxDD  -29.1 % | -0.008 (z -0.45)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 15.77 % | Vola 15.94 % | Sharpe 0.899 | MaxDD  -21.8 % | +0.032 (z +1.19)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 15.01 % | Vola 15.70 % | Sharpe 0.868 | MaxDD  -21.8 % | +0.001 (z +0.04)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 15.42 % | Vola 15.94 % | Sharpe 0.880 | MaxDD  -21.8 % | +0.013 (z +0.22)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 15.64 % | Vola 15.78 % | Sharpe 0.899 | MaxDD  -21.8 % | +0.032 (z +0.65)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 15.40 % | Vola 15.91 % | Sharpe 0.880 | MaxDD  -21.8 % | +0.013 (z +0.21)
+
+===== Fenster lang (ab 11/2003): Auswertung 2003-11 bis 11/2026 =====
+-- Koerbe (Nachbarschaft S 8/10/12 x L 150/160/170; Punkt 10/160 in Klammern) --
+EM breit + EMU Value                     CAGR 14.74 % | Vola 15.10 % | Sharpe 0.917 (0.900) | Sortino 1.289 | MaxDD  -21.1 %
+EM breit + EU50                          CAGR 14.47 % | Vola 15.24 % | Sharpe 0.895 (0.891) | Sortino 1.264 | MaxDD  -19.2 % | gg. EM breit + E: -0.022 (z -0.31)
+EM breit + EMU breit (Langhistorie Bot)  CAGR 14.49 % | Vola 15.14 % | Sharpe 0.901 (0.891) | Sortino 1.271 | MaxDD  -19.7 % | gg. EM breit + E: -0.015 (z -0.28)
+   Sharpe 1./2. Haelfte (Variante A): EM breit + EMU Value 0.94/0.89 | EM breit + EU50 0.84/0.96 | EM breit + EMU breit ( 0.87/0.94
+-- Varianten, Korb EM breit + EMU Value --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.74 % | Vola 15.10 % | Sharpe 0.917 | MaxDD  -21.1 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.80 % | Vola 15.55 % | Sharpe 0.898 | MaxDD  -21.1 % | -0.019 (z -0.72)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.96 % | Vola 15.25 % | Sharpe 0.922 | MaxDD  -21.1 % | +0.005 (z +0.28)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.16 % | Vola 15.16 % | Sharpe 0.881 | MaxDD  -21.1 % | -0.036 (z -1.61)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.24 % | Vola 15.08 % | Sharpe 0.889 | MaxDD  -21.1 % | -0.028 (z -1.03)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 12.98 % | Vola 15.27 % | Sharpe 0.807 | MaxDD  -21.1 % | -0.109 (z -1.74)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 13.39 % | Vola 15.10 % | Sharpe 0.839 | MaxDD  -21.1 % | -0.078 (z -1.59)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 12.65 % | Vola 15.26 % | Sharpe 0.789 | MaxDD  -21.1 % | -0.128 (z -1.94)
+-- Varianten, Korb EM breit + EU50 --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.47 % | Vola 15.24 % | Sharpe 0.895 | MaxDD  -19.2 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.61 % | Vola 15.70 % | Sharpe 0.881 | MaxDD  -19.2 % | -0.013 (z -0.54)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.81 % | Vola 15.38 % | Sharpe 0.907 | MaxDD  -19.2 % | +0.013 (z +0.69)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.60 % | Vola 15.27 % | Sharpe 0.901 | MaxDD  -19.2 % | +0.006 (z +0.30)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.37 % | Vola 15.17 % | Sharpe 0.893 | MaxDD  -19.2 % | -0.002 (z -0.07)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 14.05 % | Vola 15.36 % | Sharpe 0.866 | MaxDD  -16.9 % | -0.029 (z -0.48)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.04 % | Vola 15.19 % | Sharpe 0.873 | MaxDD  -16.9 % | -0.022 (z -0.42)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 13.82 % | Vola 15.35 % | Sharpe 0.852 | MaxDD  -16.9 % | -0.042 (z -0.67)
+-- Varianten, Korb EM breit + EMU breit (Langhistorie Bot) --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.49 % | Vola 15.14 % | Sharpe 0.901 | MaxDD  -19.7 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.63 % | Vola 15.59 % | Sharpe 0.887 | MaxDD  -19.7 % | -0.014 (z -0.59)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.83 % | Vola 15.28 % | Sharpe 0.913 | MaxDD  -19.7 % | +0.012 (z +0.73)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.41 % | Vola 15.17 % | Sharpe 0.895 | MaxDD  -19.7 % | -0.007 (z -0.34)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.46 % | Vola 15.09 % | Sharpe 0.902 | MaxDD  -19.7 % | +0.000 (z +0.02)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 13.98 % | Vola 15.29 % | Sharpe 0.864 | MaxDD  -18.1 % | -0.037 (z -0.58)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.09 % | Vola 15.13 % | Sharpe 0.878 | MaxDD  -16.7 % | -0.023 (z -0.45)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 13.64 % | Vola 15.28 % | Sharpe 0.846 | MaxDD  -18.1 % | -0.056 (z -0.84)
+
+===== Fenster alle vier (ab 11/2008): Auswertung 2008-11 bis 11/2026 =====
+-- Koerbe (Nachbarschaft S 8/10/12 x L 150/160/170; Punkt 10/160 in Klammern) --
+Bot: EM Small + EMU Value                CAGR 14.34 % | Vola 14.17 % | Sharpe 0.977 (0.958) | Sortino 1.372 | MaxDD  -21.1 %
+EM breit + EMU Value                     CAGR 13.72 % | Vola 14.50 % | Sharpe 0.920 (0.906) | Sortino 1.293 | MaxDD  -21.1 % | gg. Bot: EM Smal: -0.057 (z -0.74)
+EM Small + EU50                          CAGR 15.16 % | Vola 14.13 % | Sharpe 1.031 (1.034) | Sortino 1.463 | MaxDD  -15.3 % | gg. Bot: EM Smal: +0.055 (z +0.60)
+EM breit + EU50                          CAGR 14.46 % | Vola 14.55 % | Sharpe 0.964 (0.953) | Sortino 1.363 | MaxDD  -17.1 % | gg. Bot: EM Smal: -0.013 (z -0.14)
+EM breit + EMU breit (Langhistorie Bot)  CAGR 14.36 % | Vola 14.41 % | Sharpe 0.966 (0.958) | Sortino 1.365 | MaxDD  -18.2 % | gg. Bot: EM Smal: -0.011 (z -0.13)
+   Sharpe 1./2. Haelfte (Variante A): Bot: EM Small + EMU Va 0.94/1.01 | EM breit + EMU Value 0.84/1.00 | EM Small + EU50 0.91/1.16 | EM breit + EU50 0.87/1.05 | EM breit + EMU breit ( 0.91/1.02
+-- Varianten, Korb Bot: EM Small + EMU Value --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.34 % | Vola 14.17 % | Sharpe 0.977 | MaxDD  -21.1 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.21 % | Vola 14.63 % | Sharpe 0.943 | MaxDD  -21.1 % | -0.033 (z -0.96)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.53 % | Vola 14.31 % | Sharpe 0.980 | MaxDD  -21.1 % | +0.004 (z +0.15)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.23 % | Vola 14.25 % | Sharpe 0.966 | MaxDD  -21.1 % | -0.011 (z -0.62)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.36 % | Vola 14.23 % | Sharpe 0.975 | MaxDD  -21.1 % | -0.002 (z -0.10)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 13.31 % | Vola 14.43 % | Sharpe 0.900 | MaxDD  -21.4 % | -0.077 (z -1.11)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 13.16 % | Vola 14.31 % | Sharpe 0.896 | MaxDD  -21.4 % | -0.080 (z -1.72)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 12.79 % | Vola 14.44 % | Sharpe 0.867 | MaxDD  -21.4 % | -0.110 (z -1.92)
+-- Varianten, Korb EM breit + EMU Value --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 13.72 % | Vola 14.50 % | Sharpe 0.920 | MaxDD  -21.1 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 13.35 % | Vola 14.99 % | Sharpe 0.874 | MaxDD  -21.1 % | -0.046 (z -1.40)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 13.91 % | Vola 14.64 % | Sharpe 0.924 | MaxDD  -21.1 % | +0.004 (z +0.18)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 12.99 % | Vola 14.57 % | Sharpe 0.873 | MaxDD  -21.1 % | -0.047 (z -1.71)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 12.85 % | Vola 14.51 % | Sharpe 0.867 | MaxDD  -21.1 % | -0.053 (z -1.69)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 13.09 % | Vola 14.81 % | Sharpe 0.867 | MaxDD  -21.1 % | -0.053 (z -0.78)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 13.19 % | Vola 14.65 % | Sharpe 0.881 | MaxDD  -21.1 % | -0.039 (z -0.93)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 12.54 % | Vola 14.80 % | Sharpe 0.835 | MaxDD  -21.1 % | -0.085 (z -1.47)
+-- Varianten, Korb EM Small + EU50 --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 15.16 % | Vola 14.13 % | Sharpe 1.031 | MaxDD  -15.3 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 15.19 % | Vola 14.61 % | Sharpe 1.004 | MaxDD  -15.3 % | -0.028 (z -0.85)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 15.52 % | Vola 14.27 % | Sharpe 1.044 | MaxDD  -15.3 % | +0.013 (z +0.50)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.77 % | Vola 14.21 % | Sharpe 1.002 | MaxDD  -15.3 % | -0.029 (z -1.05)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.48 % | Vola 14.14 % | Sharpe 0.988 | MaxDD  -15.3 % | -0.043 (z -1.35)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 14.50 % | Vola 14.39 % | Sharpe 0.975 | MaxDD  -15.5 % | -0.057 (z -0.82)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.57 % | Vola 14.24 % | Sharpe 0.988 | MaxDD  -15.5 % | -0.043 (z -0.85)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 14.06 % | Vola 14.38 % | Sharpe 0.949 | MaxDD  -15.5 % | -0.082 (z -1.41)
+-- Varianten, Korb EM breit + EU50 --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.46 % | Vola 14.55 % | Sharpe 0.964 | MaxDD  -17.1 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.19 % | Vola 15.04 % | Sharpe 0.921 | MaxDD  -17.4 % | -0.043 (z -1.33)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.82 % | Vola 14.68 % | Sharpe 0.977 | MaxDD  -17.1 % | +0.013 (z +0.53)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.64 % | Vola 14.59 % | Sharpe 0.972 | MaxDD  -17.1 % | +0.008 (z +0.33)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.12 % | Vola 14.50 % | Sharpe 0.946 | MaxDD  -17.1 % | -0.018 (z -0.60)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 15.29 % | Vola 14.84 % | Sharpe 0.996 | MaxDD  -16.1 % | +0.032 (z +0.45)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.84 % | Vola 14.68 % | Sharpe 0.979 | MaxDD  -14.6 % | +0.015 (z +0.30)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 14.85 % | Vola 14.84 % | Sharpe 0.971 | MaxDD  -16.1 % | +0.007 (z +0.12)
+-- Varianten, Korb EM breit + EMU breit (Langhistorie Bot) --
+   A USD-Signale, Huerde BIL, gehalten XEON (Vorschlag)       CAGR 14.36 % | Vola 14.41 % | Sharpe 0.966 | MaxDD  -18.2 %
+   B USD-Signale, Huerde BIL, gehalten USD-MM (Bot heute)     CAGR 14.16 % | Vola 14.90 % | Sharpe 0.927 | MaxDD  -17.3 % | -0.039 (z -1.21)
+   C USD-Signale, Huerde BIL, Baustein USD-MM, leer XEON      CAGR 14.70 % | Vola 14.54 % | Sharpe 0.978 | MaxDD  -18.2 % | +0.013 (z +0.63)
+   D USD-Signale, ohne Huerde, leer XEON                      CAGR 14.26 % | Vola 14.45 % | Sharpe 0.957 | MaxDD  -18.2 % | -0.009 (z -0.39)
+   E USD-Signale, Huerde EUR-Geldmarkt (in USD), XEON         CAGR 14.12 % | Vola 14.38 % | Sharpe 0.952 | MaxDD  -18.2 % | -0.013 (z -0.46)
+   F EUR-Signale, Huerde EUR-Geldmarkt, XEON                  CAGR 14.96 % | Vola 14.72 % | Sharpe 0.983 | MaxDD  -18.1 % | +0.018 (z +0.24)
+   G EUR-Signale, Huerde BIL (in EUR), XEON                   CAGR 14.69 % | Vola 14.58 % | Sharpe 0.975 | MaxDD  -16.7 % | +0.010 (z +0.20)
+   H EUR-Signale, ohne Huerde, XEON                           CAGR 14.42 % | Vola 14.72 % | Sharpe 0.952 | MaxDD  -18.1 % | -0.014 (z -0.23)
