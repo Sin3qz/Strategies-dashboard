@@ -99,7 +99,7 @@ MaxDD 2008+: −21,1 / −21,1 / −15,3 / −17,1 / −18,2 %. Kein Unterschied
 | B gehalten USD-MM (Bot heute) | −0,013 bis −0,046 (z bis −1,4) | **10 von 10 schlechter**, Vola immer höher |
 | C Baustein USD-MM, leere Plätze XEON | −0,008 bis +0,013 (z ≤ 0,73) | gleichauf (8 von 10 minimal besser, mehr Vola) |
 | D ohne Hürde | −0,047 bis +0,032 | 7 von 10 schlechter |
-| E Hürde EUR-Geldmarkt (in USD) | −0,053 bis +0,001 | 7 von 10 schlechter, 3 gleich |
+| E Hürde EUR-Geldmarkt (in USD) | −0,053 bis +0,001 | 8 von 10 schlechter (2 davon nur −0,002), 2 gleich |
 | F/G/H EUR-Signale | −0,128 bis +0,032 | im Bot-Korb klar schlechter (−0,08 bis −0,11); mit EU50/EMU breit ab 2008 leicht besser |
 
 **Ergebnis:** Die Antworten der Studie vom 30.11. gelten auch in langer Historie und für andere Körbe: USD-Signale,
