@@ -713,14 +713,14 @@
       <p class="sd-note">„levTipsRegime (alte Regel ohne IEF)“ zeigt dieselbe Strategie ohne den neuen 3x-IEF-Zustand. In einer synthetischen Langzeitrechnung ab 2004 (3x-Indexrenditen) liegt die neue Regel vorn; seit 2014 mit echten Produkten etwa gleichauf.</p>
     </div>
     <div class="sd-card" id="assets-card">
-      <h3>Wertentwicklung der Bausteine (Produkte in EUR)<small class="sd-muted" data-draw="assetdate" data-source="asset_perf"></small></h3>
+      <h3>Wertentwicklung der Bausteine (Produkte in EUR)<span class="sd-narrow-only"> · in %</span><small class="sd-muted" data-draw="assetdate" data-source="asset_perf"></small></h3>
       <div class="sd-tw">
         <table data-source="asset_perf" data-row-key="strategy,asset">
           <thead><tr><th data-field="name">Baustein</th><th class="n" data-field="m1">1 M</th><th class="n" data-field="mtd">MTD</th><th class="n" data-field="ytd">YTD</th><th class="n" data-field="y1">1 J</th></tr></thead>
           <tbody data-draw="assetperf" data-source="asset_perf allocations"></tbody>
         </table>
       </div>
-      <p class="sd-note">Rendite der gehandelten Produkte in EUR aus echten Schlusskursen (USD- und Pence-Kurse mit EUR/USD bzw. EUR/GBP umgerechnet, keine Ersatzreihen): <b>1 M</b> = seit dem gleichen Tag des Vormonats, <b>MTD</b> = seit dem letzten Schluss des Vormonats, <b>YTD</b> = seit dem letzten Schluss des Vorjahres, <b>1 J</b> = seit dem gleichen Tag des Vorjahres. ● = hält der Bot gerade (mit Zielquote). Die Signalseite zeigt dagegen die Renditen der Signal-Ticker in USD, mit denen die Bots entscheiden.</p>
+      <p class="sd-note">Rendite der gehandelten Produkte in EUR aus echten Kursen (letzter Schlusskurs, während des Handels der aktuelle Kurs; USD- und Pence-Kurse mit EUR/USD bzw. EUR/GBP umgerechnet, keine Ersatzreihen; Bitcoin als BTC-EUR): <b>1 M</b> = seit dem gleichen Tag des Vormonats, <b>MTD</b> = seit dem letzten Schluss des Vormonats, <b>YTD</b> = seit dem letzten Schluss des Vorjahres, <b>1 J</b> = seit dem gleichen Tag des Vorjahres. ● = hält der Bot gerade (mit Zielquote). Die Signalseite zeigt dagegen die Renditen der Signal-Ticker in USD, mit denen die Bots entscheiden.</p>
     </div>
     <div class="sd-grid2">
       <div class="sd-card" id="months-card">
@@ -1852,7 +1852,7 @@
       mine.forEach((r) => {
         const tr = document.createElement('tr'); tr.dataset.key = r.strategy + ',' + r.asset;
         const td0 = document.createElement('td'); td0.className = 'k';
-        td0.append(swatch(colorOf(r.asset === 'CASH' ? 'CASH' : r.asset)), document.createTextNode(' ' + apLabel(r)));
+        td0.append(swatch(colorOf(r.asset === 'CASH' ? 'CASH' : r.asset)), document.createTextNode(' ' + apLabel(r).replace(/-/g, '\u2011')));
         td0.title = `${r.name}${r.isin ? ' (' + r.isin + ')' : ''} · letzter Kurs ${num(r.price_eur, 2)} € am ${deDate(r.date)}`;
         const w = apHeld(r, al);
         if (w > 0.0005) {
@@ -1861,7 +1861,9 @@
         }
         tr.appendChild(td0);
         ['m1', 'mtd', 'ytd', 'y1'].forEach((c) => {
-          const td = document.createElement('td'); td.className = 'n'; td.textContent = FMT.spct1(r[c]); signClass(td, r[c]); tr.appendChild(td);
+          const td = document.createElement('td'); td.className = 'n'; const t = FMT.spct1(r[c]);
+          td.textContent = window.innerWidth <= 520 ? t.replace(/\s?%$/, '') : t;   // Handy: % steht über der Tabelle
+          signClass(td, r[c]); tr.appendChild(td);
         });
         tb.appendChild(tr);
       });
