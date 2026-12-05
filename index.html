@@ -680,7 +680,7 @@
     </div>
     <div class="sd-card" id="wechsel">
         <h3>Wechsel im simulierten Tagessignal</h3>
-        <p class="sd-note">Tage, an denen sich die Bausteine des simulierten Signals geändert haben (levTipsRegime: Markt / 3x IEF / Cash (XEON)), neueste zuerst, letzte 120 Kalendertage. Bei jedem Wechsel kommt ein Push, wenn das ntfy-Secret gesetzt ist.</p>
+        <p class="sd-note">Tage, an denen sich die Bausteine des simulierten Signals geändert haben (levTipsRegime: Markt / 3x IEF / Cash (XEON)), neueste zuerst, letzte 120 Kalendertage. Bei jedem Wechsel kommt ein Push, wenn das ntfy-Secret gesetzt ist – außer bei 1xGTAA, wenn nur Geldmarkt-Baustein und Cash tauschen („kein Handel“: beides liegt in XEON).</p>
         <div class="sd-tw scroll">
           <table data-source="signal_changes" data-row-key="date,strategy">
             <thead><tr><th data-field="date">Schluss</th><th data-field="strategy">Strategie</th><th data-field="from">vorher</th><th data-field="to">neu</th></tr></thead>
@@ -958,7 +958,10 @@
   // leere Plaetze von 1xGTAA heissen „leerer Platz“, damit beides unterscheidbar bleibt
   const chipName = (lev, a) => a === 'CASH_USD' ? ' Geldmarkt-Baustein (XEON)' : ` ${lev[a] || 1}x ${NAMES[a] || a}`;
   const cashName = (key) => key === '1xgtaa' ? ' Cash, leerer Platz (XEON)' : ' Cash (XEON)';
-  const colorOf = (a) => (a === 'CASH' || a === 'cash') ? 'var(--cds-chart-muted)' : dash.colors[(ASSET_COLOR[a] ?? 7) % dash.colors.length];
+  // Cash hellgrau; Geldmarkt-ETF XEON als Baustein bzw. Position (1xGTAA-Geldmarkt-Baustein, wikifolio-Geldmarkt-ETF) dunkleres Grau:
+  // neutral wie Cash, aber unterscheidbar (vorher Rot – wirkte wie eine Warnung)
+  const colorOf = (a) => (a === 'CASH' || a === 'cash') ? 'var(--cds-chart-muted)'
+    : (a === 'CASH_USD' || a === 'MM') ? 'var(--cds-chart-reference)' : dash.colors[(ASSET_COLOR[a] ?? 7) % dash.colors.length];
   const num = (x, d) => { const v = Number(x), r = Math.round(v * 10 ** d) === 0 ? 0 : v;   // kein „−0,0“
     return r.toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d}).replace(/^-/, '−'); };
   const ok = (x) => x != null && x !== '' && !isNaN(Number(x));
@@ -1064,13 +1067,15 @@
       const p = (w) => (Math.round(w * 1000) / 10).toLocaleString('de-DE') + ' %';
       const out = [];
       const scan = (rows, label) => {
-        let prevSet = null, prevText = null;
+        let prevSet = null, prevText = null, prevRisk = null;
         rows.forEach((r) => {
           const w = Object.keys(r).filter(isAsset).map((c) => [c, Number(r[c]) || 0]).filter(([, x]) => x > 0.0005).sort((a, b) => b[1] - a[1]);
           const set = w.map(([a]) => a).sort().join('|') || 'CASH';
-          const txt = w.map(([a, x]) => `${p(x)} ${names[a] || a}`).join(' · ') || '100 % Cash (XEON)';
-          if (prevSet != null && set !== prevSet) out.push({date: r.date, strategy: label, from: prevText, to: txt});
-          prevSet = set; prevText = txt;
+          const rest = 1 - w.reduce((t, [, x]) => t + x, 0);
+          const txt = (w.map(([a, x]) => `${p(x)} ${names[a] || a}`).concat(w.length && rest > 0.0005 ? [`${p(rest)} Cash`] : []).join(' · ')) || '100 % Cash (XEON)';
+          const risk = w.map(([a]) => a).filter((a) => a !== 'CASH_USD').sort().join('|');   // Geldmarkt-Baustein = XEON wie Cash
+          if (prevSet != null && set !== prevSet) out.push({date: r.date, strategy: label, from: prevText, to: txt + (risk === prevRisk ? ' – kein Handel (beides XEON)' : '')});
+          prevSet = set; prevText = txt; prevRisk = risk;
         });
       };
       scan(daily_levgtaa, 'levGTAA'); scan(daily_mrrebound, 'MR-Rebound-GTAA'); scan(daily_1xgtaa, '1xGTAA');
