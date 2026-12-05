@@ -17,7 +17,7 @@ from send_ntfy import send_ntfy
 URL = "https://sin3qz.github.io/Strategies-dashboard/#signale"
 NAMES = {"NASDAQ100": "Nasdaq", "BTC": "Bitcoin", "UST_IEF": "UST 7-10y", "GOLD": "Gold", "EM": "EM", "INDIA": "India",
          "TLT_LONG": "UST 7-10y", "EM_SMALLCAP": "EM Small", "EMU_VALUE": "EMU Value", "BONDS_7_10": "UST 7-10y",
-         "COMMODITIES": "Rohstoffe", "CASH_USD": "Geldmarkt"}
+         "COMMODITIES": "Rohstoffe", "CASH_USD": "Geldmarkt-Baustein (XEON)"}
 LABEL = {"levgtaa": "levGTAA", "mrrebound": "MR-Rebound-GTAA", "1xgtaa": "1xGTAA", "levtips": "levTipsRegime"}
 QUIET = (22, 7)        # Nachtruhe (Berlin): keine Hinweise von 22 bis 7 Uhr, sie kommen mit dem ersten Lauf danach
 SKIP = {"date", "cash", "vt_factor", "platz1", "held", "cooldown", "btc_date", "btc_final"}
@@ -29,7 +29,7 @@ def _num(v):
         return float(v)
     except (TypeError, ValueError):
         return None
-TIPS_TEXT = {"MARKET": "Markt (100 % 3x S&P 500)", "IEF": "3x IEF (US-Treasury 7-10y)", "CASH": "Cash"}
+TIPS_TEXT = {"MARKET": "Markt (100 % 3x S&P 500)", "IEF": "3x IEF (US-Treasury 7-10y)", "CASH": "Cash (XEON)"}
 
 
 def _last(path):
@@ -43,8 +43,13 @@ def _signal(mode, row):
         st = row.get("state") or ("MARKET" if row.get("market") == "1" else "CASH")
         return st, TIPS_TEXT.get(st, st)
     w = sorted(((k, _num(v)) for k, v in row.items() if k not in SKIP and (_num(v) or 0) > 0.0005), key=lambda x: -x[1])
-    key = "|".join(sorted(k for k, _ in w)) or "CASH"
-    txt = " · ".join(f"{x * 100:.1f} % {NAMES.get(k, k)}".replace(".", ",") for k, x in w) or "100 % Cash"
+    # Vergleichsschluessel ohne Geldmarkt-Baustein (1xGTAA): er liegt wie Cash in XEON, ein Wechsel nur zwischen beiden
+    # ist kein Handel und loest keinen Push aus; der Text nennt ihn trotzdem
+    key = "|".join(sorted(k for k, _ in w if k != "CASH_USD")) or "CASH"
+    txt = " · ".join(f"{x * 100:.1f} % {NAMES.get(k, k)}".replace(".", ",") for k, x in w) or "100 % Cash (XEON)"
+    rest = 1 - sum(x for _, x in w)
+    if w and rest > 0.0005:
+        txt += f" · {rest * 100:.1f} % Cash (XEON)".replace(".", ",")
     return key, txt
 
 
@@ -66,7 +71,8 @@ def run(out_dir, now=None):
         row = _last(f)
         key, txt = _signal(mode, row)
         old = state.get(mode)
-        if old and old.get("key") != key and old.get("date") != row["date"]:
+        old_key = "|".join(k for k in str((old or {}).get("key", "")).split("|") if k != "CASH_USD") or "CASH"   # alter Zustand mit Baustein
+        if old and old_key != key and old.get("date") != row["date"]:
             msgs.append((f"{LABEL[mode]}: Tagessignal gekippt",
                          f"Simuliertes Signal (Schluss {row['date']}):\n{old.get('text')} -> {txt}\n\n"
                          f"Das ist das Signal, WENN heute gehandelt wuerde; der Bot selbst handelt nach seinem Zeitplan."))
