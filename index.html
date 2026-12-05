@@ -143,6 +143,8 @@
   .sd-line { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-xs); }
   .sd-line > span:first-child { color: var(--color-fg-muted); flex: none; }
   .sd-line > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .sd-line.sd-wrap > span:first-child { flex: 0 1 auto; min-width: 0; }   /* lange Beschriftung umbrechen statt aus der Karte ragen */
+  .sd-line.sd-wrap > b { flex: none; }
   .sd-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
   .sd-vfill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
   .sd-vcap { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--cds-chart-reference); }
@@ -586,7 +588,7 @@
           <div class="sd-chips big" data-draw="daychips" data-source="daily_1xgtaa" data-series="NASDAQ100 EM_SMALLCAP EMU_VALUE BONDS_7_10 GOLD COMMODITIES CASH_USD" data-strat="1xgtaa"></div>
           <div class="sd-prods" data-draw="prods" data-key="1xgtaa" data-mode="today" data-source="daily_1xgtaa"></div>
           <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
-          <div class="sd-line"><span>davon umzuschichten (Geldmarkt-Baustein und Cash liegen beide in XEON)</span><b data-draw="val" data-source="today_compare" data-field="trade" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-line sd-wrap"><span>davon umzuschichten (Geldmarkt-Baustein und Cash liegen beide in XEON)</span><b data-draw="val" data-source="today_compare" data-field="trade" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
         </div>
         <div class="sd-slot">
           <div class="sd-chart" data-draw="stack" data-source="daily_1xgtaa" data-series="NASDAQ100 EM_SMALLCAP EMU_VALUE BONDS_7_10 GOLD COMMODITIES CASH_USD"></div>
@@ -717,11 +719,11 @@
       <h3>Wertentwicklung der Bausteine (Produkte in EUR)<span class="sd-narrow-only"> · in %</span><small class="sd-muted" data-draw="assetdate" data-source="asset_perf"></small></h3>
       <div class="sd-tw">
         <table data-source="asset_perf" data-row-key="strategy,asset">
-          <thead><tr><th data-field="name">Baustein</th><th class="n" data-field="m1">1 M</th><th class="n" data-field="mtd">MTD</th><th class="n" data-field="ytd">YTD</th><th class="n" data-field="y1">1 J</th></tr></thead>
+          <thead><tr><th data-field="name">Baustein</th><th class="n" data-field="mtd">MTD</th><th class="n" data-field="m1">1 M</th><th class="n" data-field="ytd">YTD</th><th class="n" data-field="y1">1 J</th></tr></thead>
           <tbody data-draw="assetperf" data-source="asset_perf allocations"></tbody>
         </table>
       </div>
-      <p class="sd-note">Rendite der gehandelten Produkte in EUR aus echten Kursen (letzter Schlusskurs, während des Handels der aktuelle Kurs; USD- und Pence-Kurse mit EUR/USD bzw. EUR/GBP umgerechnet, keine Ersatzreihen; Bitcoin als BTC-EUR): <b>1 M</b> = seit dem gleichen Tag des Vormonats, <b>MTD</b> = seit dem letzten Schluss des Vormonats, <b>YTD</b> = seit dem letzten Schluss des Vorjahres, <b>1 J</b> = seit dem gleichen Tag des Vorjahres. ● = hält der Bot gerade (mit Zielquote). Die Signalseite zeigt dagegen die Renditen der Signal-Ticker in USD, mit denen die Bots entscheiden.</p>
+      <p class="sd-note">Rendite der gehandelten Produkte in EUR aus echten Kursen (letzter Schlusskurs, während des Handels der aktuelle Kurs; USD- und Pence-Kurse mit EUR/USD bzw. EUR/GBP umgerechnet, keine Ersatzreihen; Bitcoin als BTC-EUR): <b>MTD</b> = seit dem letzten Schluss des Vormonats, <b>1 M</b> = seit dem gleichen Tag des Vormonats, <b>YTD</b> = seit dem letzten Schluss des Vorjahres, <b>1 J</b> = seit dem gleichen Tag des Vorjahres. ● = hält der Bot gerade (mit Zielquote). Die Signalseite zeigt dagegen die Renditen der Signal-Ticker in USD, mit denen die Bots entscheiden.</p>
     </div>
     <div class="sd-grid2">
       <div class="sd-card" id="months-card">
@@ -1841,7 +1843,7 @@
     });
   });
 
-  // Wertentwicklung der Bausteine je Strategie (Produkte in EUR): 1 M, MTD, YTD, 1 J; ● = vom Bot gehalten
+  // Wertentwicklung der Bausteine je Strategie (Produkte in EUR): MTD, 1 M, YTD, 1 J; ● = vom Bot gehalten
   const AP_STRAT = [['levgtaa', 'levGTAA'], ['levtipsregime', 'levTipsRegime'], ['1xgtaa', '1xGTAA'], ['mrreboundgtaa', 'MR-Rebound']];
   const apLabel = (r) => {
     if (r.asset === 'CASH' || r.asset === 'CASH_USD') return r.product === 'MM' ? 'Geldmarkt (EUR, XEON)' : 'Geldmarkt (USD)';
@@ -1881,7 +1883,7 @@
           sm.textContent = ` ● ${num(w * 100, 0)} %`; td0.appendChild(sm);
         }
         tr.appendChild(td0);
-        ['m1', 'mtd', 'ytd', 'y1'].forEach((c) => {
+        ['mtd', 'm1', 'ytd', 'y1'].forEach((c) => {
           const td = document.createElement('td'); td.className = 'n'; const t = FMT.spct1(r[c]);
           td.textContent = window.innerWidth <= 520 ? t.replace(/\s?%$/, '') : t;   // Handy: % steht über der Tabelle
           signClass(td, r[c]); tr.appendChild(td);
