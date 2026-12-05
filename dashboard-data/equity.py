@@ -62,8 +62,7 @@ RF = "^IRX"                       # 13-Wochen-T-Bill (% p. a.) als Finanzierungs
 CLEAN_FROM = {"UST3": ("2018-05-01", ("IEF", 3, 0.0086))}
 # Basis je Hebelprodukt fuer die Ausreisser-Pruefung (Kurs springt und am Folgetag zurueck, die Basis bewegt sich kaum)
 SPIKE_BASE = {"NDX3": ("QQQ", 3), "SPX3": ("SPY", 3), "UST3": ("IEF", 3), "GOLD3": ("GLD", 3), "EM3": ("EEM", 3),
-              "IND3": ("INDA", 3), "EU503": ("FEZ", 3), "WTI2": ("USO", 2),
-              "USDON": ("BIL", 1)}   # XFFE.DE: Yahoo-Fehlkurse (Tagesspruenge bis 16 %, am Folgetag zurueck)
+              "IND3": ("INDA", 3), "EU503": ("FEZ", 3), "WTI2": ("USO", 2)}
 LONG = ("mrrebound", "1xgtaa")
 LAST_PX = {"BTC1": ("IB1T.DE", "EUR")}   # Kurs je Stück für den Rechner, wenn der Verlauf von einem anderen Ticker kommt
 
