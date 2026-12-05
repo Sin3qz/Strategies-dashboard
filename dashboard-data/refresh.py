@@ -433,6 +433,7 @@ MANIFEST = {
     "monthly_returns": ("monthly_returns.json", "Monatsrenditen", "Monatsrendite je Strategie und Mischung aus den Equity-Kurven."),
     "correlation": ("correlation.json", "Korrelation", "Korrelation der Tagesrenditen der vier Strategien im gemeinsamen Zeitraum."),
     "tracking": ("tracking.json", "Bot-Soll ab wikifolio-Start", "Equity der Bot-Allokation ab 01.10.2026 (Index 100) zum Vergleich mit dem wikifolio."),
+    "asset_perf": ("asset_perf.json", "Wertentwicklung der Bausteine", "Rendite je gehandeltem Produkt der Strategien in EUR: 1 Monat, seit Monatsbeginn (MTD), seit Jahresbeginn (YTD), 1 Jahr (echte Schlusskurse, dashboard-data/equity.py)."),
     "prices": ("prices.json", "Produktkurse", "Letzter Kurs je gehandeltem Produkt in EUR (Yahoo; USD/Pence mit EURUSD/EURGBP umgerechnet)."),
     "holdings": ("wikifolio_holdings.json", "wikifolio-Positionen (deine Eingabe)", "Stückzahlen je Produkt in den wikifolios, von dir gepflegt (wikifolio zeigt Positionen nur angemeldet)."),
     "timeline": ("timeline.json", "Zeitbalken der Bots", "Gehaltene Position der letzten 120 Handelstage bzw. Monatsentscheidungen je Strategie (timeline aus status_*.json)."),

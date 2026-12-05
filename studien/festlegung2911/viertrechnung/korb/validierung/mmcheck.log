@@ -1,0 +1,30 @@
+
+===== 1997-2026, Proxy-Korb =====
+A  final: Signal USD, Huerde BIL, Baustein+Cash in XEON  Sharpe 0.898 (Punkt 0.883) | CAGR 15.62 % | Vola 15.8 % | MaxDD -24.7 % | 15.6 Wechsel/J
+A' wie A, Baustein = Cash (keine Scheinwechsel)          Sharpe 0.888 (Punkt 0.869) | CAGR 15.47 % | Vola 15.8 % | MaxDD -24.7 % | 15.4 Wechsel/J | gg. A -0.011 (z -0.80)
+B  wie A, aber gehalten USD-Geldmarkt (bis 11/2026)      Sharpe 0.874 (Punkt 0.852) | CAGR 15.53 % | Vola 16.2 % | MaxDD -25.1 % | 15.6 Wechsel/J | gg. A -0.025 (z -1.13)
+C  Baustein USD-Geldmarkt, leere Plaetze XEON            Sharpe 0.894 (Punkt 0.886) | CAGR 15.68 % | Vola 15.9 % | MaxDD -24.8 % | 15.6 Wechsel/J | gg. A -0.004 (z -0.26)
+D  ohne Geldmarkt-Baustein (6 Bausteine), Cash XEON      Sharpe 0.892 (Punkt 0.862) | CAGR 15.56 % | Vola 15.8 % | MaxDD -24.7 % | 15.5 Wechsel/J | gg. A -0.007 (z -0.32)
+E  Huerde = Euro-Zins (in USD gerechnet), XEON           Sharpe 0.849 (Punkt 0.833) | CAGR 14.63 % | Vola 15.6 % | MaxDD -24.6 % | 15.9 Wechsel/J | gg. A -0.049 (z -1.45)
+F  alle Signale in EUR, Huerde Euro-Zins, XEON           Sharpe 0.809 (Punkt 0.806) | CAGR 14.10 % | Vola 15.9 % | MaxDD -22.8 % | 15.9 Wechsel/J | gg. A -0.089 (z -1.56)
+   Final A: Geldmarkt-Baustein belegt einen Platz an 5 % der Tage; leere Plaetze (Cash) an 9 %; Ø in XEON gesamt 8 %; 100 % XEON an 1 % der Tage
+
+===== 11/2008-2026, Bot-Korb =====
+A  final: Signal USD, Huerde BIL, Baustein+Cash in XEON  Sharpe 0.977 (Punkt 0.958) | CAGR 14.34 % | Vola 14.2 % | MaxDD -21.1 % | 14.8 Wechsel/J
+A' wie A, Baustein = Cash (keine Scheinwechsel)          Sharpe 0.971 (Punkt 0.951) | CAGR 14.31 % | Vola 14.2 % | MaxDD -21.1 % | 14.6 Wechsel/J | gg. A -0.005 (z -0.34)
+B  wie A, aber gehalten USD-Geldmarkt (bis 11/2026)      Sharpe 0.943 (Punkt 0.927) | CAGR 14.21 % | Vola 14.6 % | MaxDD -21.1 % | 14.8 Wechsel/J | gg. A -0.033 (z -0.96)
+C  Baustein USD-Geldmarkt, leere Plaetze XEON            Sharpe 0.980 (Punkt 0.968) | CAGR 14.53 % | Vola 14.3 % | MaxDD -21.1 % | 14.8 Wechsel/J | gg. A +0.004 (z +0.15)
+D  ohne Geldmarkt-Baustein (6 Bausteine), Cash XEON      Sharpe 0.966 (Punkt 0.944) | CAGR 14.23 % | Vola 14.3 % | MaxDD -21.1 % | 14.7 Wechsel/J | gg. A -0.011 (z -0.56)
+E  Huerde = Euro-Zins (in USD gerechnet), XEON           Sharpe 0.975 (Punkt 0.957) | CAGR 14.36 % | Vola 14.2 % | MaxDD -21.1 % | 14.7 Wechsel/J | gg. A -0.002 (z -0.09)
+F  alle Signale in EUR, Huerde Euro-Zins, XEON           Sharpe 0.900 (Punkt 0.886) | CAGR 13.31 % | Vola 14.4 % | MaxDD -21.4 % | 15.0 Wechsel/J | gg. A -0.077 (z -1.09)
+   Final A: Geldmarkt-Baustein belegt einen Platz an 5 % der Tage; leere Plaetze (Cash) an 9 %; Ø in XEON gesamt 8 %; 100 % XEON an 2 % der Tage
+
+===== 12/2014-2026, Bot-Korb (Zeitraum echte Produkte) =====
+A  final: Signal USD, Huerde BIL, Baustein+Cash in XEON  Sharpe 1.019 (Punkt 1.012) | CAGR 14.89 % | Vola 13.9 % | MaxDD -21.1 % | 14.8 Wechsel/J
+A' wie A, Baustein = Cash (keine Scheinwechsel)          Sharpe 1.025 (Punkt 1.020) | CAGR 14.99 % | Vola 13.9 % | MaxDD -21.1 % | 14.6 Wechsel/J | gg. A +0.006 (z +0.28)
+B  wie A, aber gehalten USD-Geldmarkt (bis 11/2026)      Sharpe 0.986 (Punkt 0.981) | CAGR 14.67 % | Vola 14.2 % | MaxDD -21.1 % | 14.8 Wechsel/J | gg. A -0.033 (z -0.87)
+C  Baustein USD-Geldmarkt, leere Plaetze XEON            Sharpe 0.997 (Punkt 0.999) | CAGR 14.62 % | Vola 14.0 % | MaxDD -21.1 % | 14.8 Wechsel/J | gg. A -0.022 (z -1.01)
+D  ohne Geldmarkt-Baustein (6 Bausteine), Cash XEON      Sharpe 1.016 (Punkt 1.009) | CAGR 14.87 % | Vola 13.9 % | MaxDD -21.1 % | 14.7 Wechsel/J | gg. A -0.003 (z -0.12)
+E  Huerde = Euro-Zins (in USD gerechnet), XEON           Sharpe 1.026 (Punkt 1.030) | CAGR 14.98 % | Vola 13.9 % | MaxDD -21.1 % | 14.7 Wechsel/J | gg. A +0.006 (z +0.20)
+F  alle Signale in EUR, Huerde Euro-Zins, XEON           Sharpe 0.908 (Punkt 0.896) | CAGR 13.26 % | Vola 14.1 % | MaxDD -21.1 % | 15.0 Wechsel/J | gg. A -0.111 (z -1.39)
+   Final A: Geldmarkt-Baustein belegt einen Platz an 6 % der Tage; leere Plaetze (Cash) an 9 %; Ø in XEON gesamt 8 %; 100 % XEON an 3 % der Tage
