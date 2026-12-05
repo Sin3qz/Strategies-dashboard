@@ -1,0 +1,4 @@
+Bot-Kurse 2022-08-18 -> 2026-12-04 ['NASDAQ100', 'EM_SMALLCAP', 'EMU_VALUE', 'BONDS_7_10', 'GOLD', 'COMMODITIES', 'CASH_USD']
+S10/L160: 1079 Tage, Bot-Wechsel 49, abweichende Tage 0
+S8/L150: 1079 Tage, Bot-Wechsel 51, abweichende Tage 0
+Live-CFG vs. history_1xgtaa.txt: 879 gemeinsame Tage, Abweichungen 0; letzte: 2026-12-04 CASH CD 8
