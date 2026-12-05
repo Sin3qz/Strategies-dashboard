@@ -39,7 +39,6 @@ PRODUCTS = {   # key: (Name, ISIN, Yahoo-Ticker, Waehrung)
     "UST710": ("iShares $ Treasury 7-10y UCITS", "IE00B1FZS798", "IDTM.L", "USD"),
     "XGOLD": ("Xetra-Gold", "DE000A0S9GB0", "4GLD.DE", "EUR"),
     "CMDTY": ("WisdomTree Enhanced Commodity UCITS USD Acc", "IE00BYMLZY74", "WCOA.L", "USD"),
-    "USDON": ("Xtrackers II USD Overnight Rate Swap 1C", "LU0321465469", "XFFE.DE", "EUR"),
     "MM": ("Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C", "LU0290358497", "XEON.DE", "EUR"),   # Cash-Baustein der wikifolios
     # nur fuer das Vergleichsmodell 3xGTAA (kein Bot, nicht im Rechner)
     "EU503": ("WisdomTree EURO STOXX 50 3x Daily Leveraged", "", "3EUL.L", "EUR"),
@@ -71,7 +70,7 @@ MAP = {   # Strategie-Baustein -> Produkt
     "levgtaa": {"NASDAQ100": "NDX3", "BTC": "BTC1", "UST_IEF": "UST3", "GOLD": "GOLD3"},
     "mrrebound": {"NASDAQ100": "NDX3", "EM": "EM3", "INDIA": "IND3", "TLT_LONG": "UST3"},   # Anleihe 3x IEF (bis 10/2026: 5x TLT)
     "1xgtaa": {"NASDAQ100": "NDX1", "EM_SMALLCAP": "EMSC", "EMU_VALUE": "EMUV", "BONDS_7_10": "UST710", "GOLD": "XGOLD",
-               "COMMODITIES": "CMDTY", "CASH_USD": "USDON"},
+               "COMMODITIES": "CMDTY", "CASH_USD": "MM"},   # Geldmarkt-Baustein: Signal BIL, gehalten XEON (wie der Bot ab 30.11.2026)
     "3xgtaa": {"NASDAQ100": "NDX3", "BTC": "BTC1", "UST_IEF": "UST3", "GOLD": "GOLD3", "EU50": "EU503", "WTI": "WTI2"},
 }
 SPX_SHARE = 1.0     # levTipsRegime im Markt: 100 % 3x S&P 500 (seit 28.10.2026 ohne Bitcoin; Bot: SPX_WEIGHT)
