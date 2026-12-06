@@ -13,14 +13,17 @@ Zeigt die Bots **levGTAA · MR-Rebound-GTAA · levTipsRegime · 1xGTAA** und die
   ISIN, Auswahl, Gewichtung, Risiko, Zeitplan), die gehaltene Position und das Tagessignal
   („wenn heute gehandelt würde“; levGTAA/MR-Rebound: jeder Tag wie ein Monatsletzter, 1xGTAA/levTipsRegime ohne Cooldown),
   jeweils mit Produkt und ISIN, Abweichung, Verlauf seit 2025, Zeitbalken der gehaltenen Position, Signaltabelle des Bots;
-  dazu „So laufen die Bots“ (Läufe, Datenprüfung, Meldungen), die Liste der Signalwechsel und der levGTAA-Allokationsverlauf.
+  je Strategie **Abstand zur Kipp-Schwelle** (welche Werte am knappsten vor einem Wechsel stehen, mit Puffer bzw. fehlendem Abstand;
+  „knapp“ unter 1 %), dazu „So laufen die Bots“ (Läufe, Datenprüfung, Meldungen), die Liste der Signalwechsel, der
+  **Kursabgleich mit zweiter Quelle** und der levGTAA-Allokationsverlauf.
 - **Performance** – Equity der Strategien und deiner Mischungen (Mix A = 1/3 levTipsRegime + 2/3 levGTAA, Mix B = je 1/3
   levTipsRegime, 1xGTAA, levGTAA) mit den gehandelten Produkten in EUR, Kennzahlen,
-  Monatsrenditen, Korrelation (`dashboard-data/equity.py`).
+  Monatsrenditen, Korrelation, **Drawdown-Verlauf** (Abstand zum bisherigen Hoch) und **rollierende 12-Monats-Rendite**
+  (`dashboard-data/equity.py`, `data/risk.csv`).
 - **Rechner** – nur für deine wikifolios: Stückzahlen eintragen → Ist-Allokation, Ziel (Bot-Soll oder Tagessignal) mit
   Cash-Puffer für die wikifolio-Gebühren, Order in ganzen Stück. Positionen optional für alle Geräte in
   `data/wikifolio_holdings.json` speichern.
-- **Push** – ntfy-Meldung, wenn das simulierte Tagessignal kippt oder ein wikifolio investierbar wird (Secret `NTFY_TOPIC`).
+- **Push** – ntfy-Meldungen (Secret `NTFY_TOPIC`), Liste unter „Cash-Wächter und Push“.
 - **App** – auf dem Handy „Zum Home-Bildschirm“: öffnet sich wie eine App, zeigt offline den letzten Stand.
 - **Studien** – `studien/STUDIE.md`: Robustheit levGTAA, levTipsRegime (inkl. IEF) und 1xGTAA mit Empfehlungen.
 
@@ -30,11 +33,18 @@ Oben auf jeder Seite zeigt ein Punkt den Datenstatus (grün = alles aktuell, gel
 (`data/health.json`). Rückfallebenen beim Abruf:
 1. jede Anfrage bis zu 3 Versuche mit Pause,
 2. Bot-Dateien über Ersatzwege (GitHub-API, jsDelivr-Spiegel), Bot-Code notfalls als Tarball,
-3. fällt eine Quelle trotzdem aus, bleibt nur ihr letzter gültiger Stand (die anderen werden aktualisiert),
+3. fällt eine Quelle trotzdem aus, bleibt nur ihr letzter gültiger Stand (die anderen werden aktualisiert); fällt das
+   Tagessignal einer Strategie aus, rechnet die Performance mit ihren zuletzt gesicherten Entscheidungen
+   (`data/cache/decisions_*.csv`, ebenso für die 1xGTAA-Historie vor 08/2022 und 3xGTAA) weiter und nennt das im
+   Datenstatus – die anderen Strategien bleiben aktuell,
 4. zweiter Durchgang für ausgefallene Quellen nach 150 s,
-5. bricht der ganze Lauf ab, Neustart nach 5 Minuten (GitHub schickt bei endgültigem Fehlschlag eine E-Mail),
+5. bricht der ganze Lauf ab, Neustart nach 5 Minuten (GitHub schickt bei endgültigem Fehlschlag eine E-Mail); der Neustart
+   zählt nicht als weiterer gestörter Lauf,
 6. nächster stündlicher Lauf; nach 3 gestörten Läufen in Folge ein ntfy-Push mit dem Grund, nach der Erholung ein zweiter,
-7. im Browser: je Datei 3 Ladeversuche; ohne Netz zeigt die Seite den zuletzt gespeicherten Stand und sagt das.
+7. Totmannschalter: bleiben die Läufe ganz aus (Zeitplan deaktiviert, Action hängt), meldet sich healthchecks.io (optional, unten),
+8. im Browser: je Datei 3 Ladeversuche; ohne Netz zeigt die Seite den zuletzt gespeicherten Stand und sagt das.
+Der Zeitgeber prüft bei jedem Lauf auch das Token: ungültig oder Ablauf in höchstens 14 Tagen → Hinweis im Datenstatus und
+ein ntfy-Push.
 Die Seite erkennt außerdem, wenn die Action überfällig ist (GitHub startet geplante Läufe teils Stunden später).
 
 ## Pünktliche Läufe (empfohlen)
@@ -57,6 +67,38 @@ das mit einem externen Anstoß der Aktualisierung:
 curl -X POST -H "Authorization: Bearer DEIN_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" -d '{"ref":"main"}' https://api.github.com/repos/Sin3qz/Strategies-dashboard/actions/workflows/refresh-dashboard.yml/dispatches
 ```
 
+**Wenn cron-job.org selbst Fehler bekommt** (z. B. Token abgelaufen, Antwort 401): im Cronjob unter „Benachrichtigungen“
+„Bei Fehlschlag der Ausführung“ einschalten (E-Mail von cron-job.org).
+
+## Totmannschalter (healthchecks.io, empfohlen)
+Alle Meldungen oben kommen aus der Action selbst – läuft sie gar nicht mehr, meldet sie auch nichts. Dafür:
+1. https://healthchecks.io (kostenlos) → Konto → **Add Check**: Name „Dashboard“, Schedule **Period 1 hour**, **Grace 3 hours**
+   (nachts und am Wochenende laufen weniger Aktualisierungen; mit cron-job.org alle 30 min reicht auch Grace 1 hour).
+2. Unter **Integrations** E-Mail und/oder **ntfy** (gleiches Topic wie oben) einschalten.
+3. Die Ping-URL des Checks (`https://hc-ping.com/…`) im Repo Strategies-dashboard als Secret **`HC_PING_URL`** hinterlegen.
+Jeder Lauf meldet sich dann am Ende (Schritt „Lebenszeichen an healthchecks.io“; ein fehlgeschlagener Lauf meldet `/fail`).
+Bleibt das Lebenszeichen länger als Period + Grace aus, schickt healthchecks.io eine Nachricht. Ohne Secret wird der Schritt
+übersprungen.
+
+## Kursabgleich mit zweiter Quelle
+Alle Bots rechnen nur mit Yahoo-Kursen. `dashboard-data/pricecheck.py` vergleicht bei jedem Lauf die Yahoo-Schlusskurse der
+letzten 10 Handelstage jedes Signalwerts mit Nasdaq.com (US-ETFs, Nasdaq-100) bzw. Coinbase (Bitcoin); Toleranz 0,5 %
+(Bitcoin 1 %). Gold-Future und S&P 500 Total Return über die Tagesrendite von GLD bzw. SPY (4 % bzw. 1,2 %: über der größten
+Differenz 2023–2026, erkennt grobe Fehler). Sensex und EMU Value (Xetra): nur Prüfung, ob der Kurs aktuell ist. Ergebnis in
+`data/price_check.json`, Karte „Kursabgleich“ auf der Seite Signale und Zeile im Datenstatus; Abweichung oder fehlender
+Yahoo-Schluss → ntfy-Push (einmal je Wert und Tag).
+
+## Selbsttest
+`.github/workflows/selftest.yml` läuft bei jedem Pull Request, sonntags 09:17 UTC und von Hand:
+- **Schnelltest:** Skripte übersetzbar, `index.html` aus `page.html`/`shell.html` gebaut, Offline-Tests der Logik
+  (`tests/test_units.py`: Kursabgleich, Pushes, Token, Einmal-Hinweise), Datenprüfung (`tests/check_data.py`) und
+  Browser-Test (`tests/smoke.js`: jede Seite auf Handy und Desktop, keine Skriptfehler, kein „NaN“, kein Querscrollen).
+- **Gesamtlauf:** `refresh.py` wie in der Action (ohne Push, ohne Bot-Anstoß, ohne Commit), danach Datenprüfung,
+  **Signal-Abgleich** (`tests/verify_signals.py`: Tagessignal = Monatsentscheidung, gehaltene Position = Statusdatei des
+  Bots, alle Werte der Herleitung unabhängig aus Yahoo nachgerechnet) und Browser-Test auf den frischen Daten.
+Lokal: `python3 -m unittest discover -s tests`, `python3 tests/check_data.py`, `node tests/smoke.js`,
+`python3 tests/verify_signals.py <Arbeitsordner von refresh.py>`.
+
 ## Positionen dauerhaft speichern
 Im Tab **Rechner** Stückzahlen und Cash (auch negativ) eintragen → **„Auf GitHub speichern“**. Der Knopf startet den
 Workflow `save-holdings.yml` (Token: Fine-grained, nur Strategies-dashboard, **Actions: Read and write** – dasselbe wie bei
@@ -68,8 +110,14 @@ Bot-Cash-Anteil (abzüglich Gebühren-Puffer) dort an (Schalter „Bot-Cash im G
 
 ## Cash-Wächter und Push (ntfy)
 Secret **`NTFY_TOPIC`** im Repo Strategies-dashboard (gleiches Topic wie bei den Bots). Das Dashboard meldet:
-gekipptes Tagessignal, wikifolio investierbar, **Cash-Puffer fast leer** (Reserve für die nächsten 2 Handelstage reicht nicht
-mehr) bzw. **negativ**. Der Cash-Wächter (`dashboard-data/cashwatch.py`) rechnet ab deinem gespeicherten Cash (ohne Eingabe: „unbekannt“, keine
+- gekipptes Tagessignal (1xGTAA nicht, wenn nur Geldmarkt-Baustein und Cash tauschen),
+- **Vorschau am Tag der Monatsentscheidung** (levGTAA, MR-Rebound): simuliertes Signal zum letzten Schluss gegen die gehaltene
+  Position – Wechsel wahrscheinlich oder nicht (Bitcoin ggf. vorläufig),
+- **wikifolio weicht vom Bot-Soll ab:** relativ (1 + wikifolio) / (1 + Bot-Soll nach Gebühren) − 1 an zwei Abruftagen in
+  Folge über einer neuen 3-%-Stufe (einmal je Stufe),
+- **Kursabgleich auffällig** (siehe oben), **Token** ungültig oder läuft bald ab, Aktualisierung gestört / wieder in Ordnung,
+- wikifolio investierbar, **Cash-Puffer fast leer** (Reserve für die nächsten 2 Handelstage reicht nicht mehr) bzw. **negativ**.
+Nachtruhe 22–7 Uhr (Berlin): Hinweise kommen mit dem ersten Lauf danach. Der Cash-Wächter (`dashboard-data/cashwatch.py`) rechnet ab deinem gespeicherten Cash (ohne Eingabe: „unbekannt“, keine
 Annahmen) die Zertifikategebühr je Tag und die Performancegebühr bei jedem neuen Hoch ab (zieht wikifolio auch vor der
 Emission schon simulativ ab). Geldmarkt-ETF zählt als Anlage, nicht als Cash.
 Test: *Run workflow* mit Haken **„Test-Nachricht an dein ntfy-Topic senden“**; der Datenstatus zeigt die Zeile „Push (ntfy)“.
@@ -86,7 +134,9 @@ und kann unter *Actions → Dashboard-Daten aktualisieren → Run workflow* auch
 1. liest `status_*.json` und `history_levgtaa.txt` der Bot-Repos (öffentlich, Branch `main`),
 2. rechnet das Tagessignal mit dem Code der Bot-Repos auf Yahoo-Kursen (`dashboard-data/daily_signals.py`),
 3. liest die wikifolio-Kennzahlen aus den Seitendaten von wikifolio.com und hängt sie an `data/wikifolio_history.csv` an,
-4. committet `data/`. Fällt eine Quelle aus, bleibt deren letzter gültiger Stand stehen und die Seite nennt den Fehler.
+4. rechnet die Performance (`equity.py`) und gleicht die Signal-Kurse mit einer zweiten Quelle ab (`pricecheck.py`),
+5. schickt fällige Hinweise (ntfy), committet `data/` und meldet sich bei healthchecks.io (falls eingerichtet).
+Fällt eine Quelle aus, bleibt deren letzter gültiger Stand stehen und die Seite nennt den Fehler.
 
 Die Seite lädt die Dateien aus `data/` beim Öffnen, alle 10 Minuten und beim Zurückkehren in den Tab.
 
