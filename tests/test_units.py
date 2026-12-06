@@ -127,7 +127,7 @@ class PriceCheck(unittest.TestCase):
         self.assertTrue(rows["^BSESN"]["stale"])
         st, txt = PC.summary(list(rows.values()))
         self.assertEqual(st, "warn")
-        self.assertIn("Sensex (India): Yahoo-Kurs veraltet", txt)
+        self.assertIn("Sensex Indien: Yahoo-Kurs veraltet", txt)
         self.assertIn("zweite Quelle nicht erreichbar für 1 von 13 Werten", txt)
 
 

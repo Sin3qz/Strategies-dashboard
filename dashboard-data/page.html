@@ -124,6 +124,9 @@
   .sd-kipp-t b { color: var(--color-fg); }
   .sd-kipp-d { color: var(--color-fg-muted); }
   .sd-kipp-f { color: var(--color-fg); }
+  .sd-pc .sd-pc-u { display: block; font-weight: 400; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sd .sd-pc td.k, .sd .sd-pc th { white-space: normal; }
+  @media (max-width: 640px) { .sd-pc .sd-pc-px { display: none; } }
   .sd-ex-why { margin: 0; padding-left: 1.1em; font-size: var(--cds-font-size-caption); display: grid; gap: 2px; }
   .sd-prods b { font-weight: 600; color: var(--color-fg); }
   .sd-isin { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
@@ -627,11 +630,11 @@
       <h3>Kursabgleich mit zweiter Quelle<small class="sd-muted" data-draw="pcsum" data-source="price_check"></small></h3>
       <div class="sd-tw">
         <table class="sd-pc">
-          <thead><tr><th>Signalwert</th><th>Verwendet von</th><th class="n">Yahoo</th><th class="n">2. Quelle</th><th class="n">Abw. (max 10 T)</th><th>Status</th></tr></thead>
+          <thead><tr><th>Signalwert</th><th class="n sd-pc-px">Yahoo</th><th class="n sd-pc-px">2. Quelle</th><th class="n" title="größte Abweichung der letzten 10 Handelstage">max. Abw.</th><th>Status</th></tr></thead>
           <tbody data-draw="pricecheck" data-source="price_check"></tbody>
         </table>
       </div>
-      <p class="sd-note">Die Bots rechnen nur mit Yahoo-Kursen. Bei jedem Lauf werden die Yahoo-Schlusskurse der letzten 10 Handelstage gegen Nasdaq.com bzw. Coinbase (Bitcoin, UTC-Tagesschluss) verglichen; Toleranz 0,5 % (Bitcoin 1 %, verschiedene Börsen). Gold-Future und S&amp;P 500 Total Return haben keine freie gleiche Quelle: verglichen wird die Tagesrendite mit GLD bzw. SPY (Toleranz 4 % bzw. 1,2 %, über der größten Differenz 2023–2026) – das erkennt nur grobe Fehler. Sensex und EMU Value (Xetra): keine freie zweite Quelle, geprüft wird nur, ob der Kurs aktuell ist. Bei einer Abweichung kommt ein Push (einmal je Wert und Tag).</p>
+      <p class="sd-note">Die Bots rechnen nur mit Yahoo-Kursen. Bei jedem Lauf werden die Yahoo-Schlusskurse der letzten 10 Handelstage gegen Nasdaq.com bzw. Coinbase (Bitcoin, UTC-Tagesschluss) verglichen; Toleranz 0,5&nbsp;% (Bitcoin 1&nbsp;%, verschiedene Börsen); „max. Abw.“ = größte Abweichung dieser 10 Tage. Gold-Future und S&amp;P 500 Total Return haben keine freie gleiche Quelle: verglichen wird die Tagesrendite mit GLD bzw. SPY (Toleranz 4&nbsp;% bzw. 1,2&nbsp;%, über der größten Differenz 2023–2026) – das erkennt nur grobe Fehler. Sensex und EMU Value (Xetra): keine freie zweite Quelle, geprüft wird nur, ob der Kurs aktuell ist. Bei einer Abweichung kommt ein Push (einmal je Wert und Tag).</p>
     </div>
     <div class="sd-card" id="signale-info">
       <h3>Zu dieser Seite</h3>
@@ -1745,15 +1748,21 @@
   dash.draw('pricecheck', (tb) => {
     const rows = rowsOf('price_check');
     tb.replaceChildren();
-    if (!rows || !rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.textContent = 'Abgleich folgt mit dem nächsten Lauf der Aktualisierung.'; tr.appendChild(td); tb.appendChild(tr); return; }
+    if (!rows || !rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.textContent = 'Abgleich folgt mit dem nächsten Lauf der Aktualisierung.'; tr.appendChild(td); tb.appendChild(tr); return; }
     const f = (v) => ok(v) ? num(v, Number(v) >= 1000 ? 0 : 2) : '–';
     rows.forEach((r) => {
       const tr = document.createElement('tr');
       const [cls, lab] = PC_ST[r.status] || ['', r.status];
       const dev = r.kind === 'none' ? '–' : ok(r.maxdev) ? `${spct(r.maxdev, 2)}` : '–';
-      const st = r.status === 'warn' && r.note ? `${lab}: ${r.note}` : r.status === 'na' ? (r.stale ? 'Kurs veraltet' : 'aktuell, keine 2. Quelle') : lab;
-      const cells = [`${r.name} (${r.ticker})`, r.used, r.kind === 'ret' ? 'Tagesrendite' : f(r.yahoo), r.kind === 'ret' ? (r.source || '').replace(/^Nasdaq\.com \((\w+).*$/, '$1') : f(r.other), dev, st];
-      cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 0) td.className = 'k'; if (i >= 2 && i <= 4) td.className = 'n'; if (i === 5) td.className = r.status === 'na' && r.stale ? 'sd-neg' : cls; tr.appendChild(td); });
+      const st = r.status === 'warn' && r.note ? `${lab}: ${r.note}` : r.status === 'na' ? (r.stale ? 'Kurs veraltet' : 'aktuell (keine 2. Quelle)') : lab;
+      const cells = [`${r.name} (${r.ticker})`, r.kind === 'ret' ? 'Tagesrendite' : f(r.yahoo), r.kind === 'ret' ? (r.source || '').replace(/^Nasdaq\.com \((\w+).*$/, '$1') : f(r.other), dev, st];
+      cells.forEach((c, i) => {
+        const td = document.createElement('td'); td.textContent = c;
+        if (i === 0) { td.className = 'k'; const u = document.createElement('span'); u.className = 'sd-pc-u'; u.textContent = r.used; td.appendChild(u); }
+        if (i >= 1 && i <= 3) td.className = 'n' + (i <= 2 ? ' sd-pc-px' : '');
+        if (i === 4) td.className = r.status === 'na' && r.stale ? 'sd-neg' : cls;
+        tr.appendChild(td);
+      });
       if (r.date) tr.title = `Vergleich bis Schluss ${deDate(r.date)}, ${r.days} Handelstage, Quelle ${r.source}`;
       tb.appendChild(tr);
     });
@@ -2217,7 +2226,8 @@
     const y = d3.scaleLinear([lo - (hi - lo) * 0.04, m === 'dd' ? 0 : hi + (hi - lo) * 0.04], [Hs - M.b, M.t]).nice(5);
     if (m === 'dd') y.domain([y.domain()[0], 0]);                 // Drawdown endet bei 0 % (neues Hoch)
     const ticks = y.ticks(5), fmtT = (t) => pct(t, 0);
-    const yw = Math.max(...ticks.map((t) => textWidth(svg, fmtT(t)))) + 8;
+    // gleiche Achsenbreite in beiden Charts, damit die Zeitachsen bündig untereinander stehen
+    const yw = Math.max(textWidth(svg, '−100 %'), ...ticks.map((t) => textWidth(svg, fmtT(t)))) + 8;
     const x = d3.scaleUtc([new Date(rows[0].date + 'T00:00:00Z'), lastD], [M.l, W - M.r - yw]);
     const X = (d) => x(new Date(d + 'T00:00:00Z'));
     const g = svg.append('g');

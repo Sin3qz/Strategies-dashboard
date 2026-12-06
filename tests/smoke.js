@@ -52,12 +52,16 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
           svg: [...document.querySelectorAll('svg')].filter(shown).length,
           kipp: [...document.querySelectorAll('.sd-kipp')].filter(shown).map((e) => [e.getAttribute('data-key'), e.querySelectorAll('li').length, e.textContent.trim().length]),
           risk: [...document.querySelectorAll('[data-draw="riskchart"]')].filter(shown).map((e) => [e.getAttribute('data-metric'), !!e.querySelector('svg path')]),
-          pc: [...document.querySelectorAll('[data-draw="pricecheck"] tr')].filter(shown).length};
+          pc: [...document.querySelectorAll('[data-draw="pricecheck"] tr')].filter(shown).length,
+          // Karten, die ohne seitliches Scrollen lesbar sein müssen (breite Herleitungstabellen dürfen scrollen)
+          clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card')].filter(shown)
+            .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className)};
       });
       console.log(`${lab} | ${t}: ${r.svg} Grafiken` + (r.kipp.length ? `, Kipp ${JSON.stringify(r.kipp)}` : '') +
                   (r.risk.length ? `, Risiko ${JSON.stringify(r.risk)}` : '') + (r.pc ? `, Kursabgleich ${r.pc} Zeilen` : ''));
       if (r.text.length) fail(`${lab} ${t}: verdächtiger Text ${JSON.stringify(r.text)}`);
       if (r.over > 1) fail(`${lab} ${t}: seitliches Scrollen (${r.over} px)`);
+      if (r.clip.length) fail(`${lab} ${t}: zu breit, nur mit seitlichem Scrollen lesbar: ${r.clip.join(', ')}`);
       if (t === 'signale') {
         if (r.kipp.length !== 4 || r.kipp.some(([, , n]) => n === 0)) fail(`${lab}: Kipp-Schwellen nicht für alle vier Strategien gezeichnet`);
         if (has('price_check.json') && r.pc < 15) fail(`${lab}: Kursabgleich-Tabelle hat nur ${r.pc} Zeilen`);

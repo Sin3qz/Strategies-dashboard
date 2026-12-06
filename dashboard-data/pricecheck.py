@@ -38,8 +38,8 @@ SIGNALS = {
     "DBC": ("Rohstoffe", "1xGTAA", "close", "nasdaq", ("DBC", "etf"), 0.005),
     "BIL": ("T-Bills", "1xGTAA", "close", "nasdaq", ("BIL", "etf"), 0.005),
     "EEM": ("Schwellenländer", "MR-Rebound", "close", "nasdaq", ("EEM", "etf"), 0.005),
-    "^BSESN": ("Sensex (India)", "MR-Rebound", None, None, None, None),
-    "AW1T.DE": ("MSCI EMU Value (Xetra)", "1xGTAA", None, None, None, None),
+    "^BSESN": ("Sensex Indien", "MR-Rebound", None, None, None, None),
+    "AW1T.DE": ("MSCI EMU Value", "1xGTAA", None, None, None, None),
 }
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
            "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", "Origin": "https://www.nasdaq.com",
