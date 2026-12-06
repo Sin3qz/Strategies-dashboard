@@ -355,7 +355,7 @@ def stats(s):
         "start": s.index[0].date().isoformat(), "end": s.index[-1].date().isoformat(), "years": round(yrs, 2),
         "total": s.iloc[-1] / s.iloc[0] - 1,
         "cagr": (s.iloc[-1] / s.iloc[0]) ** (1 / yrs) - 1 if yrs > 0.25 else None,
-        "vol": r.std() * math.sqrt(252), "maxdd": dd.min(), "maxdd_date": dd.idxmin().date().isoformat(), "dd_now": dd.iloc[-1],
+        "vol": r.std() * math.sqrt(252), "vol1y": r.iloc[-252:].std() * math.sqrt(252) if len(r) >= 252 else None, "maxdd": dd.min(), "maxdd_date": dd.idxmin().date().isoformat(), "dd_now": dd.iloc[-1],
         "sharpe": (r.mean() / r.std() * math.sqrt(252)) if r.std() > 0 else None,
         "sortino": (r.mean() / down.std() * math.sqrt(252)) if len(down) > 1 and down.std() > 0 else None,
         "ytd": s.iloc[-1] / y0.iloc[-1] - 1 if len(y0) else None,
@@ -487,9 +487,11 @@ def run(work, out_dir, grid_start="2009-01-01"):
     eq = eq[keep].round(3)
     eq.index.name = "date"
     eq.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "equity.csv"), index=False)
-    # Risiko-Verlauf aus den Tageswerten, gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus den Drawdown-Chart.
+    # Risiko-Verlauf aus den Tageswerten, gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus Drawdown- und Vola-Chart.
     #   dd_<k>:  Drawdown = Abstand zum EIGENEN bisher hoechsten Stand der Strategie (High-Water-Mark, seit Beginn der Kurve)
     #   hd_<k>:  Tage seit diesem Hoch (Datum des Hochs = Zeilendatum - hd; 0 = neues Hoch an diesem Tag)
+    #   vol_<k>: Vola der letzten 12 Monate = Standardabweichung der 252 Tagesrenditen bis zu diesem Tag x Wurzel(252)
+    #            (gleiche Rechnung wie die Kennzahl „Vola“, nur rollierend; erst ab einem vollen Jahr Daten)
     # Wochenzeilen (vor den letzten 400 Tagen): Tag mit dem tiefsten Drawdown der Woche (so bleibt jedes Tief aus „Max-DD“
     # sichtbar), hd passend zu diesem Tag.
     risk, cut = {}, eq.index[-1] - pd.Timedelta(days=400)
@@ -511,6 +513,7 @@ def run(work, out_dir, grid_start="2009-01-01"):
         hdo = pd.Series((s.index - pd.DatetimeIndex(hw.values[jj])).days, index=s.index)
         risk[f"dd_{k}"] = ddo.reindex(eq.index)
         risk[f"hd_{k}"] = hdo.reindex(eq.index).astype("Int64")
+        risk[f"vol_{k}"] = (s.pct_change().rolling(252, min_periods=252).std() * math.sqrt(252)).reindex(eq.index)
     rk = pd.DataFrame(risk, index=eq.index)
     num = [c for c in rk if not c.startswith("hd_")]
     rk[num] = rk[num].round(4) + 0.0                                            # + 0.0: kein „-0.0“ in der Datei
