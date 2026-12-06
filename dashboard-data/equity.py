@@ -487,20 +487,37 @@ def run(work, out_dir, grid_start="2009-01-01"):
     eq = eq[keep].round(3)
     eq.index.name = "date"
     eq.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "equity.csv"), index=False)
-    # Risiko-Verlauf aus den Tageswerten: Drawdown (Abstand zum bisherigen Hoch) und rollierende 12-Monats-Rendite
-    # (252 Handelstage), gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus Unterwasser- und 12-M-Chart
-    # (Wochenzeilen: tiefster Drawdown der Woche, damit das Tief wie in den Kennzahlen sichtbar bleibt; 12 Monate wie „1 J“
-    # = Kalenderjahr zurück, letzter Schluss davor)
+    # Risiko-Verlauf aus den Tageswerten, gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus Drawdown- und 12-M-Chart.
+    #   dd_<k>:  Drawdown = Abstand zum EIGENEN bisher hoechsten Stand der Strategie (High-Water-Mark, seit Beginn der Kurve)
+    #   hd_<k>:  Tage seit diesem Hoch (Datum des Hochs = Zeilendatum - hd; 0 = neues Hoch an diesem Tag)
+    #   r12_<k>: Rendite der 12 Monate bis zu diesem Tag (Kalenderjahr zurueck, letzter Schluss davor; wie „1 J“)
+    # Wochenzeilen (vor den letzten 400 Tagen): Tag mit dem tiefsten Drawdown der Woche (so bleibt jedes Tief aus „Max-DD“
+    # sichtbar), hd passend zu diesem Tag.
     risk, cut = {}, eq.index[-1] - pd.Timedelta(days=400)
     for k, s in series.items():
         s = s.dropna()
-        dd = s / s.cummax() - 1
-        dd = dd.where(dd.index >= cut, dd.rolling(5, min_periods=1).min())
+        peak = s.cummax()
+        dd = s / peak - 1
+        hw = pd.Series(s.index.where(s >= peak), index=s.index).ffill()          # Datum des letzten Hochs je Tag
+        v = dd.values
+        j = np.arange(len(v))
+        if len(v) >= 5:                                     # Tag des Wochentiefs (5 Handelstage; bei Gleichstand der juengste)
+            win = np.lib.stride_tricks.sliding_window_view(v, 5)
+            j[4:] = np.arange(4, len(v)) - win[:, ::-1].argmin(axis=1)
+        for i in range(min(4, len(v))):
+            j[i] = i - int(np.argmin(v[:i + 1][::-1]))
+        old = s.index < cut
+        jj = np.where(old, j, np.arange(len(v)))
+        ddo = pd.Series(v[jj], index=s.index)
+        hdo = pd.Series((s.index - pd.DatetimeIndex(hw.values[jj])).days, index=s.index)
         base = s.reindex(s.index - pd.Timedelta(days=365), method="ffill").values
         r12 = pd.Series(s.values / base - 1, index=s.index).where(s.index - pd.Timedelta(days=365) >= s.index[0])
-        risk[f"dd_{k}"] = dd.reindex(eq.index)
+        risk[f"dd_{k}"] = ddo.reindex(eq.index)
+        risk[f"hd_{k}"] = hdo.reindex(eq.index).astype("Int64")
         risk[f"r12_{k}"] = r12.reindex(eq.index)
-    rk = pd.DataFrame(risk, index=eq.index).round(4)
+    rk = pd.DataFrame(risk, index=eq.index)
+    num = [c for c in rk if not c.startswith("hd_")]
+    rk[num] = rk[num].round(4) + 0.0                                            # + 0.0: kein „-0.0“ in der Datei
     rk.index.name = "date"
     rk.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "risk.csv"), index=False)
     # Korrelation der Tagesrenditen

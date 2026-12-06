@@ -65,6 +65,18 @@ if os.path.exists(os.path.join(D, "risk.csv")):
         check(f"Drawdown {k}: aktuell {dd[-1]:.4f} = Kennzahl {s['dd_now']:.4f}", abs(dd[-1] - s["dd_now"]) <= 1e-4)
         check(f"Drawdown {k}: maximal {min(dd):.4f} = Kennzahl {s['maxdd']:.4f}", abs(min(dd) - s["maxdd"]) <= 1e-4)
         check(f"Drawdown {k}: nie über 0", max(dd) <= 1e-9)
+        if f"hd_{k}" not in risk[0]:
+            print(f"–   risk.csv: Spalte hd_{k} (Tage seit dem Hoch) kommt mit dem nächsten Lauf")
+            continue
+        hd = [(r["date"], int(r[f"hd_{k}"]), num(r.get(f"dd_{k}"))) for r in risk if r.get(f"hd_{k}") not in (None, "")]
+        check(f"Drawdown {k}: Tage seit dem eigenen Hoch vorhanden und plausibel",
+              len(hd) == len(dd) and all(h >= 0 and (h > 0 or v == 0) for _, h, v in hd),
+              "" if len(hd) == len(dd) and all(h >= 0 and (h > 0 or v == 0) for _, h, v in hd) else "hd fehlt oder 0 Tage ohne neues Hoch")
+        if hd:
+            last, h, _ = hd[-1]
+            pk = dt.date.fromisoformat(last) - dt.timedelta(days=h)
+            check(f"Drawdown {k}: letztes eigenes Hoch {pk} liegt in der Kurve",
+                  dt.date.fromisoformat(risk[0]["date"]) - dt.timedelta(days=7) <= pk <= dt.date.fromisoformat(last))
         if s.get("y1") is not None and r12:
             check(f"12 Monate {k}: zuletzt {r12[-1]:.4f} = Kennzahl 1 Jahr {s['y1']:.4f}", abs(r12[-1] - s["y1"]) <= 1e-4)
 

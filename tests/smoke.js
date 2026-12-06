@@ -54,7 +54,8 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
           risk: [...document.querySelectorAll('[data-draw="riskchart"]')].filter(shown).map((e) => [e.getAttribute('data-metric'), !!e.querySelector('svg path')]),
           pc: [...document.querySelectorAll('[data-draw="pricecheck"] tr')].filter(shown).length,
           // Karten, die ohne seitliches Scrollen lesbar sein müssen (breite Herleitungstabellen dürfen scrollen)
-          clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card')].filter(shown)
+          rt: [...document.querySelectorAll('[data-draw="risktable"]')].filter(shown).map((e) => e.querySelectorAll('tbody tr').length),
+          clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card, #risk-card .sd-tw')].filter(shown)
             .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className)};
       });
       console.log(`${lab} | ${t}: ${r.svg} Grafiken` + (r.kipp.length ? `, Kipp ${JSON.stringify(r.kipp)}` : '') +
@@ -68,6 +69,27 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
       }
       if (t === 'performance' && has('risk.csv') && (r.risk.length !== 2 || r.risk.some(([, ok]) => !ok)))
         fail(`${lab}: Drawdown-/12M-Chart fehlt ${JSON.stringify(r.risk)}`);
+      if (t === 'performance' && has('risk.csv') && (r.rt.length !== 2 || r.rt.some((n) => n < 1)))
+        fail(`${lab}: Tabellen unter Drawdown-/12M-Chart fehlen ${JSON.stringify(r.rt)}`);
+      // Tooltips: Antippen (Handy) bzw. Maus (Desktop) zeigt die Werte, sie bleiben stehen; Tippen außerhalb schließt sie
+      for (const c of await p.$$('.sd-chart')) {
+        if (!(await c.isVisible()) || !(await c.$('.sd-tip'))) continue;
+        await c.scrollIntoViewIfNeeded();
+        const bb = await c.boundingBox();
+        const name = await c.evaluate((e) => e.dataset.draw + (e.dataset.metric ? ':' + e.dataset.metric : ''));
+        if (o.hasTouch) await p.touchscreen.tap(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5);
+        else await p.mouse.move(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5);
+        await p.waitForTimeout(700);
+        const vis = await c.evaluate((e) => { const x = e.querySelector('.sd-tip'); return !x.hidden && x.innerText.trim().length > 0; });
+        if (!vis) fail(`${lab} ${t}: Tooltip von ${name} nicht sichtbar oder sofort wieder weg`);
+        if (o.hasTouch) {
+          const h = await (await p.$(`[data-tab="${t}"]`)).boundingBox();
+          await p.touchscreen.tap(h.x + h.width / 2, h.y + h.height / 2);   // außerhalb des Charts tippen
+          await p.waitForTimeout(400);
+          const gone = await c.evaluate((e) => e.querySelector('.sd-tip').hidden);
+          if (!gone) fail(`${lab} ${t}: Tooltip von ${name} schließt nicht beim Tippen außerhalb`);
+        } else await p.mouse.move(2, 2);
+      }
     }
     const need = missing.filter((m) => !/favicon|risk\.csv|price_check\.json|execution\.json/.test(m) || has(path.basename(m)));
     if (need.length) fail(`${lab}: nicht geladen ${JSON.stringify([...new Set(need)].slice(0, 5))}`);
