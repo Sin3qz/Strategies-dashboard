@@ -3,7 +3,8 @@
 Aufruf: python3 tests/check_data.py [data-Ordner]   (Standard: data/ im Repo)
   - jede Datei aus manifest.json ist vorhanden und lesbar (außer optionalen, die erst ein Lauf anlegt)
   - health.json: Lauf-Zeile und Quell-Zeilen mit gültigem Status
-  - Drawdown-Chart (risk.csv) passt zu den Kennzahlen (perf_stats.json): aktueller und maximaler Drawdown, Datum des Hochs
+  - Drawdown-Chart (risk.csv) passt zu den Kennzahlen (perf_stats.json): aktueller und maximaler Drawdown, Datum des Hochs;
+    Vola der letzten 12 Monate zuletzt = Kennzahl vol1y
   - Rendite je Kalenderjahr (aus monthly_returns.json): laufendes Jahr = Kennzahl „lfd. Jahr“
   - Kursabgleich (price_check.json) ist vollständig und passt zur Zeile im Datenstatus
   - Herleitung (explain.json) für alle vier Strategien; Tagessignale enden nicht in der Zukunft
@@ -65,6 +66,13 @@ if os.path.exists(os.path.join(D, "risk.csv")):
         check(f"Drawdown {k}: aktuell {dd[-1]:.4f} = Kennzahl {s['dd_now']:.4f}", abs(dd[-1] - s["dd_now"]) <= 1e-4)
         check(f"Drawdown {k}: maximal {min(dd):.4f} = Kennzahl {s['maxdd']:.4f}", abs(min(dd) - s["maxdd"]) <= 1e-4)
         check(f"Drawdown {k}: nie über 0", max(dd) <= 1e-9)
+        if f"vol_{k}" in risk[0]:
+            vol = [num(r.get(f"vol_{k}")) for r in risk if not math.isnan(num(r.get(f"vol_{k}")))]
+            check(f"Vola 12 M {k}: vorhanden, nie negativ", bool(vol) and min(vol) >= 0)
+            if vol and s.get("vol1y") is not None:
+                check(f"Vola 12 M {k}: zuletzt {vol[-1]:.4f} = Kennzahl {s['vol1y']:.4f}", abs(vol[-1] - s["vol1y"]) <= 1e-4)
+        else:
+            print(f"–   risk.csv: Spalte vol_{k} (Vola 12 Monate) kommt mit dem nächsten Lauf")
         if f"hd_{k}" not in risk[0]:
             print(f"–   risk.csv: Spalte hd_{k} (Tage seit dem Hoch) kommt mit dem nächsten Lauf")
             continue

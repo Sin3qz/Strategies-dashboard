@@ -9,6 +9,8 @@ const path = require('path');
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const has = (f) => fs.existsSync(path.join(root, 'data', f));
+const riskCols = has('risk.csv') ? fs.readFileSync(path.join(root, 'data', 'risk.csv'), 'utf8').split('\n')[0] : '';
+const nRisk = riskCols.includes('vol_') ? 2 : 1;          // Vola-Spalten kommen mit dem ersten Lauf des neuen Codes
 const types = {'.html': 'text/html', '.json': 'application/json', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json'};
 const srv = http.createServer((q, res) => {
@@ -56,7 +58,7 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
           // Karten, die ohne seitliches Scrollen lesbar sein müssen (breite Herleitungstabellen dürfen scrollen)
           rt: [...document.querySelectorAll('[data-draw="risktable"]')].filter(shown).map((e) => e.querySelectorAll('tbody tr').length),
           yg: document.querySelectorAll('[data-draw="yeargrid"] tr').length,
-          clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card, #risk-card .sd-tw')].filter(shown)
+          clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card, #risk-card .sd-tw, #vol-card, #vol-card .sd-tw')].filter(shown)
             .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className)};
       });
       console.log(`${lab} | ${t}: ${r.svg} Grafiken` + (r.kipp.length ? `, Kipp ${JSON.stringify(r.kipp)}` : '') +
@@ -68,10 +70,10 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
         if (r.kipp.length !== 4 || r.kipp.some(([, , n]) => n === 0)) fail(`${lab}: Kipp-Schwellen nicht für alle vier Strategien gezeichnet`);
         if (has('price_check.json') && r.pc < 15) fail(`${lab}: Kursabgleich-Tabelle hat nur ${r.pc} Zeilen`);
       }
-      if (t === 'performance' && has('risk.csv') && (r.risk.length !== 1 || r.risk.some(([, ok]) => !ok)))
-        fail(`${lab}: Drawdown-Chart fehlt ${JSON.stringify(r.risk)}`);
-      if (t === 'performance' && has('risk.csv') && (r.rt.length !== 1 || r.rt.some((n) => n < 1)))
-        fail(`${lab}: Tabelle unter dem Drawdown-Chart fehlt ${JSON.stringify(r.rt)}`);
+      if (t === 'performance' && has('risk.csv') && (r.risk.filter(([, ok]) => ok).length !== nRisk))
+        fail(`${lab}: Drawdown- oder Vola-Chart fehlt ${JSON.stringify(r.risk)}`);
+      if (t === 'performance' && has('risk.csv') && (r.rt.filter((n) => n > 0).length !== nRisk))
+        fail(`${lab}: Tabelle unter Drawdown- oder Vola-Chart fehlt ${JSON.stringify(r.rt)}`);
       if (t === 'performance' && r.yg < 3) fail(`${lab}: Rendite je Kalenderjahr fehlt (${r.yg} Zeilen)`);
       // Tooltips: Antippen (Handy) bzw. Maus (Desktop) zeigt die Werte, sie bleiben stehen; Tippen außerhalb schließt sie
       for (const c of await p.$$('.sd-chart')) {

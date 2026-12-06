@@ -760,6 +760,17 @@
         Vor den letzten 400 Tagen steht je Woche ein Wert (der tiefste Tag der Woche, so bleibt jedes Tief aus „Max-DD“ sichtbar;
         angezeigt als „Woche bis Freitag“).</p>
     </div>
+    <div class="sd-card" id="vol-card">
+      <h3>Schwankung: Vola der letzten 12 Monate</h3>
+      <p class="sd-kind">Wie unruhig läuft eine Strategie gerade? Jeder Punkt zeigt, wie stark der Wert in den 12 Monaten vor diesem Tag von Tag zu Tag
+        geschwankt hat, aufs Jahr gerechnet (Volatilität, wie die Kennzahl „Vola“, nur gleitend). Je höher die Linie, desto größer die Ausschläge
+        nach oben und unten; steigt sie, wird die Strategie gerade unruhiger.</p>
+      <div class="sd-chart" data-draw="riskchart" data-metric="vol" data-source="risk"></div>
+      <div class="sd-tw sd-rt" data-draw="risktable" data-metric="vol" data-source="risk"></div>
+      <p class="sd-note">Standardabweichung der Tagesrenditen der letzten 252 Handelstage × √252. Gleiche Auswahl und gleicher Zeitraum wie oben;
+        die Linien beginnen ein Jahr nach dem Start der Kurven. Vor den letzten 400 Tagen ein Wert je Woche (Freitag), „niedrigste“ und „höchste“
+        sind dort Wochenwerte. „bis“ = Ende der 12 Monate, aus denen der Wert stammt.</p>
+    </div>
     <div class="sd-card" id="years-card">
       <h3>Rendite je Kalenderjahr<span class="sd-narrow-only"> · in %</span></h3>
       <p class="sd-kind">Gewinn oder Verlust von Neujahr bis Silvester, wie im Factsheet eines Fonds: Wer am 1. Januar eingestiegen ist,
@@ -2528,14 +2539,15 @@
         tip.hidden = false; placeTip(el, tip, px, W);
       }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
-  // Drawdown (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung.
+  // Drawdown und Vola der letzten 12 Monate (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung.
   //   dd_<k>  Abstand zum EIGENEN bisher höchsten Stand der Strategie (seit Beginn der Kurve; 0 % = neues Hoch)
   //   hd_<k>  Tage seit diesem Hoch -> Datum des Hochs = Zeilendatum − hd (je Strategie verschieden)
+  //   vol_<k> Vola der 252 Handelstage bis zum Zeilendatum, aufs Jahr gerechnet
   const dayMs = 864e5;
   const minusDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() - n * dayMs).toISOString().slice(0, 10);
   const riskData = (m) => {
     const raw = rowsOf('risk');
-    if (!raw || !raw.length) return null;
+    if (!raw || !raw.length || !Object.keys(raw[0]).some((c) => c.startsWith(m + '_'))) return null;   // Spalte kommt erst mit dem nächsten Lauf
     const years = {'1y': 1, '3y': 3, '5y': 5}[dash.params().eqrange] || null;
     const lastD = new Date(raw[raw.length - 1].date + 'T00:00:00Z');
     const cut = years ? new Date(lastD.getTime() - years * 365.25 * dayMs).toISOString().slice(0, 10) : '';
@@ -2559,7 +2571,7 @@
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${Hs}`).style('display', 'block');
     const vals = series.flatMap((q) => q.pts.map((p) => p.v));
     const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
-    const y = d3.scaleLinear([lo - (hi - lo) * 0.04, m === 'dd' ? 0 : hi + (hi - lo) * 0.04], [Hs - M.b, M.t]).nice(5);
+    const y = d3.scaleLinear([m === 'vol' ? 0 : lo - (hi - lo) * 0.04, m === 'dd' ? 0 : hi + (hi - lo) * 0.04], [Hs - M.b, M.t]).nice(5);
     if (m === 'dd') y.domain([y.domain()[0], 0]);                 // Drawdown endet bei 0 % (neues Hoch)
     const ticks = y.ticks(5), fmtT = (t) => pct(t, 0);
     // gleiche Achsenbreite in beiden Charts, damit die Zeitachsen bündig untereinander stehen
@@ -2602,22 +2614,25 @@
         if (!at.length) { tip.hidden = true; return; }
         const shown = at.map((a) => a.p.date).sort().pop();
         const dt = document.createElement('div'); dt.className = 'sd-tip-date';
-        dt.textContent = `${shown < R.daily ? 'Woche bis ' : ''}${deDate(shown)} · Abstand zum eigenen Hoch`;
+        dt.textContent = m === 'vol' ? `${deDate(minusDays(shown, 365))} → ${deDate(shown)} · Vola dieser 12 Monate`
+          : `${shown < R.daily ? 'Woche bis ' : ''}${deDate(shown)} · Abstand zum eigenen Hoch`;
         tip.appendChild(dt);
         at.forEach(({q, p}) => {
+          if (m === 'vol') { tipLine(tip, q.c, `${q.n} ${pct(p.v, 0)}`); return; }
           const pk = peakOf(p);
           tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}` + (p.hd === 0 ? ' · neues Hoch' : pk ? ` · Hoch ${deDate(pk)}` : ''));
         });
         tip.hidden = false; placeTip(el, tip, px, W);
       }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
-  // Tabelle unter dem Drawdown-Chart: je gewählter Strategie, im gewählten Zeitraum
+  // Tabellen unter Drawdown- und Vola-Chart: je gewählter Strategie, im gewählten Zeitraum
   dash.draw('risktable', (el) => {
     el.replaceChildren();
     const m = el.dataset.metric, R = riskData(m);
     if (!R || !R.series.length) return;
     const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody();
-    const cols = [['Strategie', ''], ['jetzt', 'n'], ['letztes Hoch', ''], ['tiefster Stand', '']];
+    const cols = m === 'vol' ? [['Strategie', ''], ['jetzt', 'n'], ['niedrigste', ''], ['höchste', '']]
+      : [['Strategie', ''], ['jetzt', 'n'], ['letztes Hoch', ''], ['tiefster Stand', '']];
     cols.forEach(([h, c]) => { const th = document.createElement('th'); th.textContent = h; if (c) th.className = c; head.appendChild(th); });
     const dd2 = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '–');      // kurz: 28.01.26 (Handybreite)
     const sub = (main, small) => { const f = document.createDocumentFragment(); f.append(main);
@@ -2627,7 +2642,12 @@
       const name = tr.insertCell(), [w0, ...wr] = q.n.split(' '), first = document.createElement('span');
       name.className = 'sd-rt-name'; first.className = 'sd-nw'; first.append(swatch(q.c), ' ' + w0);  // Farbe bleibt beim Namen
       name.append(first, wr.length ? ' ' + wr.join(' ') : '');
-      const now = tr.insertCell(); now.className = 'n'; now.textContent = spct(last.v, 1);
+      const now = tr.insertCell(); now.className = 'n'; now.textContent = m === 'vol' ? pct(last.v, 0) : spct(last.v, 1);
+      if (m === 'vol') {                                           // ruhigste und unruhigste 12 Monate im Zeitraum
+        const lo = q.pts.reduce((a, b) => (b.v < a.v ? b : a)), hi = q.pts.reduce((a, b) => (b.v > a.v ? b : a));
+        [lo, hi].forEach((p) => tr.insertCell().append(sub(pct(p.v, 0), `bis ${dd2(p.date)}`)));
+        return;
+      }
       const pk = peakOf(last), low = q.pts.reduce((a, b) => (b.v < a.v ? b : a));
       tr.insertCell().append(last.hd === 0 ? sub('neues Hoch', dd2(last.date)) : sub(pk ? dd2(pk) : '–', pk ? `vor ${num(last.hd, 0)} Tagen` : ''));
       tr.insertCell().append(low.v === 0 ? sub('0 %', 'nie unter dem Hoch')
