@@ -463,6 +463,7 @@ MANIFEST = {
     "holdings_log": ("holdings_log.csv", "Gespeicherte Positionen (Verlauf)", "Jede Speicherung aus dem Rechner: Zeitpunkt, Stand, wikifolio, Produkt, Stück, Kurs und Wert in EUR (save_holdings.py)."),
     "cash_watch": ("cash_watch.json", "Cash-Wächter", "Geschätztes Cash je wikifolio nach Gebühren seit dem letzten Handel bzw. deiner Eingabe, Reserve für 2 Handelstage, Auffüll-Vorschlag (cashwatch.py)."),
     "risk": ("risk.csv", "Risiko-Verlauf", "Drawdown (Abstand zum bisherigen Hoch) und rollierende 12-Monats-Rendite je Strategie aus den Tageswerten, ausgedünnt wie equity.csv."),
+    "execution": ("execution.json", "Ausführungskontrolle", "Je wikifolio: entspricht dein zuletzt gespeicherter Stand dem Bot-Soll nach dem letzten Bot-Handel? Umschichtungsbedarf in Prozentpunkten (execwatch.py)."),
     "price_check": ("price_check.json", "Kursabgleich", "Yahoo-Schlusskurse der Signalwerte gegen Nasdaq.com bzw. Coinbase (letzte 10 Handelstage, pricecheck.py)."),
     "health": ("health.json", "Datenstatus", "Status jeder Datenquelle des letzten Laufs: ok, mit Wiederholung geladen, Warnung, letzter Stand (Rückfallebene) oder Fehler, mit Grund, Weg und letztem Erfolg."),
     "build": ("build.json", "Letzte Aktualisierung", "Zeitpunkt des letzten Laufs der Aktualisierung und Quellen, die dabei nicht geladen werden konnten."),

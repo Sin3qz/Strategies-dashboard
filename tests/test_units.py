@@ -21,6 +21,7 @@ import pricecheck as PC                      # noqa: E402
 import notify as N                           # noqa: E402
 import refresh as R                          # noqa: E402
 import kick_bots as K                        # noqa: E402
+import execwatch as X                        # noqa: E402
 
 TZ = ZoneInfo("Europe/Berlin")
 
@@ -204,6 +205,57 @@ class Preview(unittest.TestCase):
             self.assertIn("Bitcoin vorläufig", body)
             st.update({k: True for k in ("pre_levgtaa_2026-12-31",)})
             self.assertEqual(N.preview_alerts(d, st, dt.datetime(2026, 12, 31, 15, tzinfo=TZ)), [])
+
+
+class Execution(unittest.TestCase):
+    LOG = ["saved_at", "stand", "wikifolio", "product", "stueck", "kurs_eur", "wert_eur"]
+
+    def setup(self, d, alloc, saves, trade="2026-12-01"):
+        write_json(os.path.join(d, "allocations.json"), alloc)
+        write_json(os.path.join(d, "strategies.json"), [{"key": "levgtaa", "tradeDate": trade},
+                                                       {"key": "levtipsregime", "since": "2026-08-28"}])
+        write_json(os.path.join(d, "wikifolios.json"), [{"key": "levgtaa", "created": "2026-10-01"}, {"key": "levtipsregime", "created": "2026-10-01"}])
+        write_csv(os.path.join(d, "holdings_log.csv"), [dict(zip(self.LOG, r)) for r in saves])
+
+    def test_levels_and_once(self):
+        alloc = [{"strategy": "levgtaa", "asset": "NASDAQ100", "weight": 0.6}, {"strategy": "levgtaa", "asset": "BTC", "weight": 0.4},
+                 {"strategy": "levtipsregime", "asset": "CASH", "weight": 1.0}]
+        old = [("2026-11-02T12:00+01:00", "2026-11-02", "levgtaa", "MM", 500, "", 100000.0),
+               ("2026-11-02T12:00+01:00", "2026-11-02", "levtipsregime", "MM", 500, "", 100000.0)]
+        with tempfile.TemporaryDirectory() as d:
+            self.setup(d, alloc, old)
+            # Handelstag 01.12., 10 Uhr: noch Zeit -> fällig, keine Meldung
+            r = {x["key"]: x for x in X.check(d, dt.datetime(2026, 12, 1, 10, tzinfo=TZ))}
+            self.assertEqual(r["levgtaa"]["status"], "pending")
+            self.assertAlmostEqual(r["levgtaa"]["gap"], 1.0)
+            self.assertEqual(r["levtipsregime"]["status"], "ok")
+            st = {}
+            self.assertEqual(X.alerts(d, st, dt.datetime(2026, 12, 1, 10, tzinfo=TZ)), [])
+            # ab 17:30: Erinnerung, genau einmal
+            out = X.alerts(d, st, dt.datetime(2026, 12, 1, 18, tzinfo=TZ))
+            self.assertEqual(len(out), 1)
+            self.assertIn("LevGTAA", out[0][0])
+            self.assertIn("60 % 3x Nasdaq 100 · 40 % Bitcoin", out[0][1])
+            self.assertIn("Seit dem Bot-Handel vom 01.12.2026 nichts gespeichert", out[0][1])
+            self.assertEqual(X.alerts(d, st, dt.datetime(2026, 12, 2, 9, tzinfo=TZ)), [])
+            # umgesetzt und gespeichert (Bitcoin auf zwei Produkte verteilt, 3 % Cash-Puffer) -> ok
+            self.setup(d, alloc, old + [("2026-12-01T15:00+01:00", "2026-12-01", "levgtaa", p, 1, "", v) for p, v in
+                                        (("NDX3", 58000.0), ("BTC1", 20000.0), ("BTCW", 19000.0), ("CASH", 3000.0))])
+            r = {x["key"]: x for x in X.check(d, dt.datetime(2026, 12, 1, 18, tzinfo=TZ))}
+            self.assertEqual(r["levgtaa"]["status"], "ok")
+            self.assertLess(r["levgtaa"]["gap"], 0.05)
+            # nach dem Handel gespeichert, aber falsch umgesetzt -> „Order prüfen“
+            self.setup(d, alloc, old + [("2026-12-01T15:00+01:00", "2026-12-01", "levgtaa", "NDX3", 1, "", 100000.0)])
+            r = {x["key"]: x for x in X.check(d, dt.datetime(2026, 12, 1, 18, tzinfo=TZ))}
+            self.assertEqual(r["levgtaa"]["status"], "open")
+            self.assertIn("Order prüfen", r["levgtaa"]["detail"])
+
+    def test_unknown_without_save(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.setup(d, [{"strategy": "levgtaa", "asset": "GOLD", "weight": 1.0}], [("x", "2026-11-02", "other", "MM", 1, "", 1.0)])
+            r = {x["key"]: x for x in X.check(d, dt.datetime(2026, 12, 3, 18, tzinfo=TZ))}
+            self.assertEqual(r["levgtaa"]["status"], "unknown")
+            self.assertEqual(X.alerts(d, {}, dt.datetime(2026, 12, 3, 18, tzinfo=TZ)), [])
 
 
 class Signal(unittest.TestCase):

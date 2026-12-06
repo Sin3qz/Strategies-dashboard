@@ -96,10 +96,10 @@
     daily_levgtaa: 'daily_levgtaa.csv', daily_mrrebound: 'daily_mrrebound.csv', daily_1xgtaa: 'daily_1xgtaa.csv', daily_levtips: 'daily_levtips.csv',
     perf_stats: 'perf_stats.json', equity: 'equity.csv', monthly_returns: 'monthly_returns.json', correlation: 'correlation.json',
     tracking: 'tracking.json', prices: 'prices.json', timeline: 'timeline.json', holdings: 'wikifolio_holdings.json',
-    health: 'health.json', cash_watch: 'cash_watch.json', holdings_log: 'holdings_log.csv', explain: 'explain.json',
+    health: 'health.json', cash_watch: 'cash_watch.json', holdings_log: 'holdings_log.csv', explain: 'explain.json', execution: 'execution.json',
     asset_perf: 'asset_perf.json', price_check: 'price_check.json', risk: 'risk.csv',
   };
-  const OPTIONAL = new Set(['health', 'cash_watch', 'holdings_log', 'explain', 'asset_perf', 'price_check', 'risk']);
+  const OPTIONAL = new Set(['health', 'cash_watch', 'holdings_log', 'explain', 'asset_perf', 'price_check', 'risk', 'execution']);
   const DEFAULTS = {range: '1y', eqrange: 'max', wf: 'levgtaa', wf_target: 'held'};
   const store = {}, status = {}, calcs = {}, draws = [], hooks = [];
   let params = {...DEFAULTS};

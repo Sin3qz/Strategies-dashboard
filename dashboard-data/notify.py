@@ -4,6 +4,7 @@ Meldet je einmal, wenn
   - das simulierte Tagessignal einer Strategie die Bausteine wechselt (levTipsRegime: Markt / 3x IEF / Cash),
   - am Tag der Monatsentscheidung (levGTAA, MR-Rebound): Vorschau mit dem Stand zum letzten Schluss und dem gehaltenen,
   - ein wikifolio vom Bot-Soll abweicht (je weitere 3-%-Stufe, an zwei Abruftagen bestätigt),
+  - ein Bot-Handel im wikifolio nicht umgesetzt bzw. nicht gespeichert ist (execwatch.py, ab 17:30 Uhr am Handelstag),
   - ein wikifolio investierbar wird,
   - das wikifolio-Cash bald nicht mehr fuer die Gebuehren reicht (cashwatch.py, 2 Handelstage Vorlauf).
 Mit NTFY_TEST=true (Schalter beim „Run workflow“) geht zusaetzlich eine Test-Nachricht raus.
@@ -14,6 +15,7 @@ import csv, datetime as dt, json, os
 from zoneinfo import ZoneInfo
 
 import cashwatch
+import execwatch
 from send_ntfy import send_ntfy
 
 URL = "https://sin3qz.github.io/Strategies-dashboard/#signale"
@@ -171,6 +173,10 @@ def run(out_dir, now=None):
         state[k] = w["status"]
     msgs += tracking_alerts(out_dir, state)
     msgs += preview_alerts(out_dir, state, now)
+    try:
+        msgs += execwatch.alerts(out_dir, state, now)                 # Bot-Handel im wikifolio umgesetzt?
+    except Exception as e:
+        print("Ausführungskontrolle nicht gelaufen:", e)
     if quiet and not first:
         if msgs:
             print(f"Nachtruhe ({h} Uhr): {len(msgs)} Hinweis(e) kommen mit dem ersten Lauf ab {QUIET[1]} Uhr")
