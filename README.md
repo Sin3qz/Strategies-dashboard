@@ -19,7 +19,8 @@ Zeigt die Bots **levGTAA · MR-Rebound-GTAA · levTipsRegime · 1xGTAA** und die
 - **Performance** – Equity der Strategien und deiner Mischungen (Mix A = 1/3 levTipsRegime + 2/3 levGTAA, Mix B = je 1/3
   levTipsRegime, 1xGTAA, levGTAA) mit den gehandelten Produkten in EUR, Kennzahlen,
   Monatsrenditen, Korrelation, **Drawdown-Verlauf** (Abstand zum eigenen bisherigen Hoch je Strategie, mit Datum des
-  letzten Hochs und tiefstem Stand; `dashboard-data/equity.py`, `data/risk.csv`: `dd_`, `hd_` = Tage seit dem Hoch) und
+  letzten Hochs und tiefstem Stand; `dashboard-data/equity.py`, `data/risk.csv`: `dd_`, `hd_` = Tage seit dem Hoch), **Vola der letzten 12 Monate** im Zeitverlauf
+  (Standardabweichung der letzten 252 Tagesrenditen × √252, mit niedrigster und höchster; `vol_`) und
   **Rendite je Kalenderjahr** (Neujahr bis Silvester ab 2015, laufendes Jahr bis zum letzten Kurs, Jahre im Plus; auf der
   Seite aus den Monatsrenditen verkettet). Tooltips aller Charts: Maus darüber oder antippen; auf dem Handy bleiben
   sie stehen, waagerecht wischen verschiebt den Tag, Tippen außerhalb schließt sie.
