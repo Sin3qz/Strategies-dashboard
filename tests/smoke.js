@@ -69,7 +69,7 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
       if (t === 'performance' && has('risk.csv') && (r.risk.length !== 2 || r.risk.some(([, ok]) => !ok)))
         fail(`${lab}: Drawdown-/12M-Chart fehlt ${JSON.stringify(r.risk)}`);
     }
-    const need = missing.filter((m) => !/favicon|risk\.csv|price_check\.json/.test(m) || has(path.basename(m)));
+    const need = missing.filter((m) => !/favicon|risk\.csv|price_check\.json|execution\.json/.test(m) || has(path.basename(m)));
     if (need.length) fail(`${lab}: nicht geladen ${JSON.stringify([...new Set(need)].slice(0, 5))}`);
     if (errs.length) fail(`${lab}: Skriptfehler ${JSON.stringify(errs.slice(0, 5))}`);
     await ctx.close();

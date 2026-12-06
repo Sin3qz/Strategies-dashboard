@@ -359,6 +359,7 @@
           <div class="sd-block-h"><span>Ist im wikifolio (deine Stückzahlen)</span><span data-draw="istdate" data-key="levgtaa" data-source="holdings">—</span></div>
           <div class="sd-chips big" data-draw="istchips" data-key="levgtaa" data-source="holdings prices"></div>
           <p class="sd-note" data-ist="none" data-key="levgtaa" hidden>Noch keine Stückzahlen hinterlegt: im Tab „Rechner“ eintragen.</p>
+          <p class="sd-note sd-exec" data-draw="exectext" data-key="levgtaa" data-source="execution"></p>
           <div class="sd-block-h"><span>Cash-Wächter (Gebühren)</span><span data-draw="cwlevel" data-key="levgtaa" data-source="cash_watch">—</span></div>
           <p class="sd-note" data-draw="cwtext" data-key="levgtaa" data-source="cash_watch">—</p>
         </div>
@@ -414,6 +415,7 @@
           <div class="sd-block-h"><span>Ist im wikifolio (deine Stückzahlen)</span><span data-draw="istdate" data-key="levtipsregime" data-source="holdings">—</span></div>
           <div class="sd-chips big" data-draw="istchips" data-key="levtipsregime" data-source="holdings prices"></div>
           <p class="sd-note" data-ist="none" data-key="levtipsregime" hidden>Noch keine Stückzahlen hinterlegt: im Tab „Rechner“ eintragen.</p>
+          <p class="sd-note sd-exec" data-draw="exectext" data-key="levtipsregime" data-source="execution"></p>
           <div class="sd-block-h"><span>Cash-Wächter (Gebühren)</span><span data-draw="cwlevel" data-key="levtipsregime" data-source="cash_watch">—</span></div>
           <p class="sd-note" data-draw="cwtext" data-key="levtipsregime" data-source="cash_watch">—</p>
         </div>
@@ -850,10 +852,10 @@
     daily_levgtaa: 'daily_levgtaa.csv', daily_mrrebound: 'daily_mrrebound.csv', daily_1xgtaa: 'daily_1xgtaa.csv', daily_levtips: 'daily_levtips.csv',
     perf_stats: 'perf_stats.json', equity: 'equity.csv', monthly_returns: 'monthly_returns.json', correlation: 'correlation.json',
     tracking: 'tracking.json', prices: 'prices.json', timeline: 'timeline.json', holdings: 'wikifolio_holdings.json',
-    health: 'health.json', cash_watch: 'cash_watch.json', holdings_log: 'holdings_log.csv', explain: 'explain.json',
+    health: 'health.json', cash_watch: 'cash_watch.json', holdings_log: 'holdings_log.csv', explain: 'explain.json', execution: 'execution.json',
     asset_perf: 'asset_perf.json', price_check: 'price_check.json', risk: 'risk.csv',
   };
-  const OPTIONAL = new Set(['health', 'cash_watch', 'holdings_log', 'explain', 'asset_perf', 'price_check', 'risk']);
+  const OPTIONAL = new Set(['health', 'cash_watch', 'holdings_log', 'explain', 'asset_perf', 'price_check', 'risk', 'execution']);
   const DEFAULTS = {range: '1y', eqrange: 'max', wf: 'levgtaa', wf_target: 'held'};
   const store = {}, status = {}, calcs = {}, draws = [], hooks = [];
   let params = {...DEFAULTS};
@@ -2294,6 +2296,13 @@
     const r = cwRow(el);
     el.textContent = r ? `${r.detail}${r.level !== 'unknown' ? ` Basis: ${r.basis}. ntfy-Push, sobald die Reserve für 2 Handelstage nicht mehr reicht.` : ''}`
       : 'Schätzt das Cash nach Gebühren und meldet sich per ntfy, bevor es leer wird (ab dem nächsten Datenlauf).';
+  });
+  // Ausführungskontrolle (execwatch.py): letzter Bot-Handel im gespeicherten Stand umgesetzt?
+  dash.draw('exectext', (el) => {
+    const r = (rowsOf('execution') || []).find((x) => x.key === el.dataset.key);
+    el.className = 'sd-note sd-exec' + (r && r.status === 'open' ? ' sd-neg' : r && r.status === 'pending' ? ' sd-warn' : '');
+    el.textContent = r ? `Umsetzung Bot-Handel: ${r.status === 'ok' ? '✓ ' : ''}${r.detail}` : '';
+    el.hidden = !r;
   });
   dash.draw('trackfrom', (el) => {
     const d = (rowsOf('wikifolio_history') || []).map((r) => String(r.date).slice(0, 10)).sort();

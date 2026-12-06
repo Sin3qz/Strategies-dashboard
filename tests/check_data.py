@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "data"))
 BAD = []
-OPTIONAL = {"risk.csv", "price_check.json"}        # erst vom ersten Lauf mit dem neuen Code angelegt
+OPTIONAL = {"risk.csv", "price_check.json", "execution.json"}        # erst vom ersten Lauf mit dem neuen Code angelegt
 
 
 def check(label, ok, detail=""):

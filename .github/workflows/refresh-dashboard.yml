@@ -35,14 +35,14 @@ jobs:
     timeout-minutes: 30
     steps:
       # PAT_PUSH (optional, wie bei den Bot-Repos): Push in deinem Namen -> GitHub deaktiviert den Zeitplan nicht nach 60 Tagen.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           token: ${{ secrets.PAT_PUSH || github.token }}
           # neuester Stand der Branch beim Start (nicht der Stand bei Erstellung des Laufs): ein Lauf, der hinter einem
           # anderen in der Warteschlange stand, rechnet sonst auf einem alten Stand und kollidiert beim Push
           ref: ${{ github.ref_name }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 

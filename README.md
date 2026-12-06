@@ -98,6 +98,15 @@ Yahoo-Schluss → ntfy-Push (einmal je Wert und Tag).
   Bots, alle Werte der Herleitung unabhängig aus Yahoo nachgerechnet) und Browser-Test auf den frischen Daten.
 Lokal: `python3 -m unittest discover -s tests`, `python3 tests/check_data.py`, `node tests/smoke.js`,
 `python3 tests/verify_signals.py <Arbeitsordner von refresh.py>`.
+Die vier Bot-Repos haben einen eigenen Selbsttest (`selftest.yaml`, `tests/selftest.py`): Bot-Lauf ohne Secrets,
+Statusprüfung und Vergleich mit dem Stand von `main` auf denselben Kursen (Signal, Gewichte, Termine).
+
+## Ausführungskontrolle
+`dashboard-data/execwatch.py` vergleicht nach jedem Bot-Handel deinen zuletzt gespeicherten wikifolio-Stand (Rechner →
+„Auf GitHub speichern“) mit dem Bot-Soll. Umschichtungsbedarf = halbe Summe der absoluten Gewichtsdifferenzen je Baustein
+(Bitcoin-Produkte zusammen, Geldmarkt + Cash = Cash). Über 10 Prozentpunkte ab 17:30 Uhr am Handelstag: eine
+ntfy-Erinnerung je wikifolio und Handelstag. Anzeige auf der Seite wikifolios („Umsetzung Bot-Handel“), Ergebnis in
+`data/execution.json`. Ohne gespeicherten Stand: „unbekannt“, keine Meldung.
 
 ## Positionen dauerhaft speichern
 Im Tab **Rechner** Stückzahlen und Cash (auch negativ) eintragen → **„Auf GitHub speichern“**. Der Knopf startet den
@@ -115,6 +124,9 @@ Secret **`NTFY_TOPIC`** im Repo Strategies-dashboard (gleiches Topic wie bei den
   Position – Wechsel wahrscheinlich oder nicht (Bitcoin ggf. vorläufig),
 - **wikifolio weicht vom Bot-Soll ab:** relativ (1 + wikifolio) / (1 + Bot-Soll nach Gebühren) − 1 an zwei Abruftagen in
   Folge über einer neuen 3-%-Stufe (einmal je Stufe),
+- **Bot-Handel nicht umgesetzt** (Ausführungskontrolle, `dashboard-data/execwatch.py`): ab 17:30 Uhr am Handelstag weicht dein
+  zuletzt gespeicherter Stand (Werte aus `data/holdings_log.csv`) um mehr als 10 Prozentpunkte vom Bot-Soll ab – einmal je
+  wikifolio und Handelstag; Stand auf der Seite wikifolios unter „Ist im wikifolio“,
 - **Kursabgleich auffällig** (siehe oben), **Token** ungültig oder läuft bald ab, Aktualisierung gestört / wieder in Ordnung,
 - wikifolio investierbar, **Cash-Puffer fast leer** (Reserve für die nächsten 2 Handelstage reicht nicht mehr) bzw. **negativ**.
 Nachtruhe 22–7 Uhr (Berlin): Hinweise kommen mit dem ersten Lauf danach. Der Cash-Wächter (`dashboard-data/cashwatch.py`) rechnet ab deinem gespeicherten Cash (ohne Eingabe: „unbekannt“, keine
