@@ -55,6 +55,7 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
           pc: [...document.querySelectorAll('[data-draw="pricecheck"] tr')].filter(shown).length,
           // Karten, die ohne seitliches Scrollen lesbar sein müssen (breite Herleitungstabellen dürfen scrollen)
           rt: [...document.querySelectorAll('[data-draw="risktable"]')].filter(shown).map((e) => e.querySelectorAll('tbody tr').length),
+          yg: document.querySelectorAll('[data-draw="yeargrid"] tr').length,
           clip: [...document.querySelectorAll('#kursabgleich .sd-tw, .sd-kipp, #risk-card, #risk-card .sd-tw')].filter(shown)
             .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className)};
       });
@@ -67,10 +68,11 @@ const fail = (s) => { bad.push(s); console.log('FEHLER ' + s); };
         if (r.kipp.length !== 4 || r.kipp.some(([, , n]) => n === 0)) fail(`${lab}: Kipp-Schwellen nicht für alle vier Strategien gezeichnet`);
         if (has('price_check.json') && r.pc < 15) fail(`${lab}: Kursabgleich-Tabelle hat nur ${r.pc} Zeilen`);
       }
-      if (t === 'performance' && has('risk.csv') && (r.risk.length !== 2 || r.risk.some(([, ok]) => !ok)))
-        fail(`${lab}: Drawdown-/12M-Chart fehlt ${JSON.stringify(r.risk)}`);
-      if (t === 'performance' && has('risk.csv') && (r.rt.length !== 2 || r.rt.some((n) => n < 1)))
-        fail(`${lab}: Tabellen unter Drawdown-/12M-Chart fehlen ${JSON.stringify(r.rt)}`);
+      if (t === 'performance' && has('risk.csv') && (r.risk.length !== 1 || r.risk.some(([, ok]) => !ok)))
+        fail(`${lab}: Drawdown-Chart fehlt ${JSON.stringify(r.risk)}`);
+      if (t === 'performance' && has('risk.csv') && (r.rt.length !== 1 || r.rt.some((n) => n < 1)))
+        fail(`${lab}: Tabelle unter dem Drawdown-Chart fehlt ${JSON.stringify(r.rt)}`);
+      if (t === 'performance' && r.yg < 3) fail(`${lab}: Rendite je Kalenderjahr fehlt (${r.yg} Zeilen)`);
       // Tooltips: Antippen (Handy) bzw. Maus (Desktop) zeigt die Werte, sie bleiben stehen; Tippen außerhalb schließt sie
       for (const c of await p.$$('.sd-chart')) {
         if (!(await c.isVisible()) || !(await c.$('.sd-tip'))) continue;

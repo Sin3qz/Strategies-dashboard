@@ -487,10 +487,9 @@ def run(work, out_dir, grid_start="2009-01-01"):
     eq = eq[keep].round(3)
     eq.index.name = "date"
     eq.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "equity.csv"), index=False)
-    # Risiko-Verlauf aus den Tageswerten, gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus Drawdown- und 12-M-Chart.
+    # Risiko-Verlauf aus den Tageswerten, gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus den Drawdown-Chart.
     #   dd_<k>:  Drawdown = Abstand zum EIGENEN bisher hoechsten Stand der Strategie (High-Water-Mark, seit Beginn der Kurve)
     #   hd_<k>:  Tage seit diesem Hoch (Datum des Hochs = Zeilendatum - hd; 0 = neues Hoch an diesem Tag)
-    #   r12_<k>: Rendite der 12 Monate bis zu diesem Tag (Kalenderjahr zurueck, letzter Schluss davor; wie „1 J“)
     # Wochenzeilen (vor den letzten 400 Tagen): Tag mit dem tiefsten Drawdown der Woche (so bleibt jedes Tief aus „Max-DD“
     # sichtbar), hd passend zu diesem Tag.
     risk, cut = {}, eq.index[-1] - pd.Timedelta(days=400)
@@ -510,11 +509,8 @@ def run(work, out_dir, grid_start="2009-01-01"):
         jj = np.where(old, j, np.arange(len(v)))
         ddo = pd.Series(v[jj], index=s.index)
         hdo = pd.Series((s.index - pd.DatetimeIndex(hw.values[jj])).days, index=s.index)
-        base = s.reindex(s.index - pd.Timedelta(days=365), method="ffill").values
-        r12 = pd.Series(s.values / base - 1, index=s.index).where(s.index - pd.Timedelta(days=365) >= s.index[0])
         risk[f"dd_{k}"] = ddo.reindex(eq.index)
         risk[f"hd_{k}"] = hdo.reindex(eq.index).astype("Int64")
-        risk[f"r12_{k}"] = r12.reindex(eq.index)
     rk = pd.DataFrame(risk, index=eq.index)
     num = [c for c in rk if not c.startswith("hd_")]
     rk[num] = rk[num].round(4) + 0.0                                            # + 0.0: kein „-0.0“ in der Datei
