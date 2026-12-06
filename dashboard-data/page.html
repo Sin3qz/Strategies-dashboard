@@ -48,6 +48,8 @@
   .sd-rt-muted { color: var(--color-fg-muted); }
   .sd-rt-name .sd-sw { margin-right: 2px; }
   .sd-rt-sub { display: block; color: var(--color-fg-muted); font-size: 0.92em; }
+  .sd tr.sd-yplus td { border-top: 1px solid var(--color-border-line); font-weight: 600; }
+  .sd #years-card td.k .sd-rt-sub { font-weight: 400; }
   .sd-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
   .sd-tip-date { color: var(--cds-text-secondary); margin-bottom: 2px; }
   .sd-tip-row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
@@ -203,10 +205,11 @@
   .sd-sh { display: none; }
   @media (max-width: 520px) {      /* Handy: Monatsrenditen und Korrelation passen ganz auf den Schirm (ACWI ganz rechts sichtbar) */
     .sd-lg { display: none; } .sd-sh { display: inline; }
-    #months-card .sd-tw, #corr-card .sd-tw { overflow-x: visible; }
-    #months-card table, #corr-card table { width: 100%; table-layout: fixed; }
-    #months-card th, #months-card td { padding: 4px 1px; font-size: 10.5px; letter-spacing: -0.2px; }
-    #months-card th:first-child, #months-card td:first-child { width: 3.1rem; }
+    #months-card .sd-tw, #corr-card .sd-tw, #years-card .sd-tw { overflow-x: visible; }
+    #months-card table, #corr-card table, #years-card table { width: 100%; table-layout: fixed; }
+    #months-card th, #months-card td, #years-card th, #years-card td { padding: 4px 1px; font-size: 10.5px; letter-spacing: -0.2px; }
+    #months-card th:first-child, #months-card td:first-child, #years-card th:first-child, #years-card td:first-child { width: 3.1rem; }
+    #years-card td.k { white-space: normal; }
     #corr-card th, #corr-card td { padding: 5px 2px; font-size: 11.5px; }
     #corr-card th:first-child, #corr-card td:first-child { width: 2.9rem; }
   }
@@ -673,15 +676,24 @@
         markieren das jeweils letzte Hoch.</p>
       <div class="sd-chart" data-draw="riskchart" data-metric="dd" data-source="risk"></div>
       <div class="sd-tw sd-rt" data-draw="risktable" data-metric="dd" data-source="risk"></div>
-      <h3 class="sd-h-gap">12-Monats-Rendite im Zeitverlauf</h3>
-      <p class="sd-kind" data-draw="r12intro" data-source="risk"></p>
-      <div class="sd-chart" data-draw="riskchart" data-metric="r12" data-source="risk"></div>
-      <div class="sd-tw sd-rt" data-draw="risktable" data-metric="r12" data-source="risk"></div>
       <p class="sd-note">Gleiche Auswahl und gleicher Zeitraum wie die Wertentwicklung oben (Strategien dort an- und abwählen). Antippen oder
         mit der Maus darüberfahren zeigt die Werte des Tages; waagerecht wischen verschiebt den Tag, Tippen außerhalb schließt die Anzeige.
-        Vor den letzten 400 Tagen steht je Woche ein Wert (Drawdown: der tiefste Tag der Woche, so bleibt jedes Tief aus „Max-DD“ sichtbar;
-        angezeigt als „Woche bis Freitag“). „Im Plus“ = Anteil der Wochen, in denen die 12 Monate davor mit Gewinn endeten. Die 12-Monats-Rendite
-        beginnt ein Jahr nach dem Start der Kurven.</p>
+        Vor den letzten 400 Tagen steht je Woche ein Wert (der tiefste Tag der Woche, so bleibt jedes Tief aus „Max-DD“ sichtbar;
+        angezeigt als „Woche bis Freitag“).</p>
+    </div>
+    <div class="sd-card" id="years-card">
+      <h3>Rendite je Kalenderjahr<span class="sd-narrow-only"> · in %</span></h3>
+      <p class="sd-kind">Gewinn oder Verlust von Neujahr bis Silvester, wie im Factsheet eines Fonds: Wer am 1. Januar eingestiegen ist,
+        hatte am Jahresende so viel mehr oder weniger. Grün = Gewinn, Rot = Verlust. Die oberste Zeile ist das laufende Jahr bis zum letzten Kurs.</p>
+      <div class="sd-tw">
+        <table data-source="year_grid" data-row-key="year">
+          <thead><tr><th data-field="year">Jahr</th><th class="n" data-field="levgtaa"><span class="sd-lg">levGTAA</span><span class="sd-sh">levG</span></th><th class="n" data-field="levtips"><span class="sd-lg">levTips</span><span class="sd-sh">levT</span></th><th class="n" data-field="1xgtaa"><span class="sd-lg">1xGTAA</span><span class="sd-sh">1x</span></th><th class="n" data-field="mrrebound"><span class="sd-lg">MR-Reb.</span><span class="sd-sh">MR</span></th><th class="n" data-field="3xgtaa"><span class="sd-lg">3xGTAA</span><span class="sd-sh">3x</span></th><th class="n" data-field="mix_a"><span class="sd-lg">Mix A</span><span class="sd-sh">MixA</span></th><th class="n" data-field="mix_b"><span class="sd-lg">Mix B</span><span class="sd-sh">MixB</span></th><th class="n" data-field="acwi"><span class="sd-lg">ACWI</span><span class="sd-sh">ACWI</span></th></tr></thead>
+          <tbody data-draw="yeargrid"></tbody>
+        </table>
+      </div>
+      <p class="sd-note">Aus denselben Kurven wie oben (vor wikifolio-Gebühren); die Kurven beginnen 12/2014, daher ist 2015 das erste volle Jahr.
+        „Jahre im Plus“ zählt nur abgeschlossene Jahre. MR-Rebound und 1xGTAA rechnen in den frühen Jahren teils mit Ersatzreihen (siehe „So wird gerechnet“).
+        Die Rendite der letzten 12 Monate (ab heute zurück) steht in den Kennzahlen unter „12 M“.</p>
     </div>
     <div class="sd-card" id="stats-card">
       <h3>Kennzahlen</h3>
@@ -992,6 +1004,28 @@
       const by = {};
       monthly_returns.forEach((r) => { (by[r.month] = by[r.month] || {month: r.month})[r.key] = r.ret; });
       return Object.values(by).sort((a, b) => b.month.localeCompare(a.month)).slice(0, 24);
+    },
+  });
+
+  dash.calc('year_grid', {
+    title: 'Rendite je Kalenderjahr',
+    description: 'Rendite je Kalenderjahr und Strategie: Monatsrenditen eines Jahres verkettet (nur volle Jahre ab dem ersten Januar einer Kurve, das laufende Jahr bis zum letzten Kurs).',
+    inputs: ['monthly_returns', 'perf_stats'],
+    fn: (monthly_returns, perf_stats) => {
+      const end = perf_stats.map((s) => s.end).filter(Boolean).sort().pop() || '';
+      const first = {}, by = {};
+      monthly_returns.forEach((r) => { if (!first[r.key]) first[r.key] = r.month; });
+      monthly_returns.forEach((r) => {
+        const y = r.month.slice(0, 4), f = first[r.key];
+        if (!ok(r.ret) || (y === f.slice(0, 4) && f.slice(5, 7) !== '01')) return;      // angebrochenes erstes Jahr weglassen
+        const o = (by[y] = by[y] || {});
+        o[r.key] = (o[r.key] ?? 1) * (1 + Number(r.ret));
+      });
+      return Object.keys(by).sort().reverse().map((y) => {
+        const row = {year: y, until: y === end.slice(0, 4) ? end : null};          // until: laufendes Jahr, Stand
+        Object.entries(by[y]).forEach(([k, v]) => { row[k] = v - 1; });
+        return row;
+      });
     },
   });
 
@@ -1892,9 +1926,9 @@
     });
   });
 
-  const heat = (td, v, scale) => {
+  const heat = (td, v, scale, dPhone = 1) => {
     if (!ok(v)) { td.textContent = '–'; return; }
-    td.textContent = window.innerWidth <= 520 ? spct(v, 1).replace(/\s?%$/, '') : spct(v, 1);   // Handy: % steht über der Tabelle
+    td.textContent = window.innerWidth <= 520 ? spct(v, dPhone).replace(/\s?%$/, '') : spct(v, 1);   // Handy: % steht über der Tabelle
     const a = Math.min(1, Math.abs(Number(v)) / scale) * 0.55;
     td.style.background = `color-mix(in srgb, ${Number(v) >= 0 ? dash.colors[5] : 'var(--cds-chart-status-critical)'} ${Math.round(a * 100)}%, transparent)`;
   };
@@ -1909,6 +1943,31 @@
       ['levgtaa', 'levtips', '1xgtaa', 'mrrebound', '3xgtaa', 'mix_a', 'mix_b', 'acwi'].forEach((k) => { const td = document.createElement('td'); td.className = 'heat'; heat(td, r[k], 0.25); tr.appendChild(td); });
       tb.appendChild(tr);
     });
+  });
+
+  dash.draw('yeargrid', (tb) => {
+    const rows = rowsOf('year_grid');
+    tb.replaceChildren();
+    if (!rows || !rows.length) return;
+    const K = ['levgtaa', 'levtips', '1xgtaa', 'mrrebound', '3xgtaa', 'mix_a', 'mix_b', 'acwi'];
+    const lgsh = (lg, sh) => { const f = document.createDocumentFragment(); [['sd-lg', lg], ['sd-sh', sh]].forEach(([c, s]) => {
+      const e = document.createElement('span'); e.className = c; e.textContent = s; f.append(e); }); return f; };
+    rows.forEach((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = r.year;
+      const td0 = document.createElement('td'); td0.className = 'k'; td0.textContent = r.year;
+      if (r.until) { const s = document.createElement('span'); s.className = 'sd-rt-sub'; s.textContent = `bis ${r.until.slice(8, 10)}.${r.until.slice(5, 7)}.`; td0.append(s); }
+      tr.appendChild(td0);
+      K.forEach((k) => { const td = document.createElement('td'); td.className = 'heat'; heat(td, r[k], 0.8, 0); tr.appendChild(td); });   // Handy ohne Nachkomma (Jahreswerte bis über 300 %)
+      tb.appendChild(tr);
+    });
+    const full = rows.filter((r) => !r.until);                     // nur abgeschlossene Jahre zählen
+    const tr = document.createElement('tr'); tr.className = 'sd-yplus'; tr.dataset.key = 'plus';
+    const td0 = document.createElement('td'); td0.className = 'k'; td0.append(lgsh('Jahre im Plus', 'im Plus')); tr.appendChild(td0);
+    K.forEach((k) => {
+      const v = full.filter((r) => ok(r[k])), td = document.createElement('td'); td.className = 'heat';
+      td.textContent = v.length ? `${v.filter((r) => Number(r[k]) > 0).length}/${v.length}` : '–'; tr.appendChild(td);
+    });
+    tb.appendChild(tr);
   });
 
   const CORR_SHORT = {levgtaa: 'levG', levtips: 'levT', '1xgtaa': '1x', mrrebound: 'MR', '3xgtaa': '3x', acwi: 'ACWI'};   // Handy
@@ -2242,10 +2301,9 @@
         tip.hidden = false; placeTip(el, tip, px, W);
       }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
-  // Drawdown und 12-Monats-Rendite (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung.
+  // Drawdown (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung.
   //   dd_<k>  Abstand zum EIGENEN bisher höchsten Stand der Strategie (seit Beginn der Kurve; 0 % = neues Hoch)
   //   hd_<k>  Tage seit diesem Hoch -> Datum des Hochs = Zeilendatum − hd (je Strategie verschieden)
-  //   r12_<k> Rendite der 12 Monate bis zum Zeilendatum (Zeilendatum − 365 Tage bis Zeilendatum)
   const dayMs = 864e5;
   const minusDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() - n * dayMs).toISOString().slice(0, 10);
   const riskData = (m) => {
@@ -2283,10 +2341,6 @@
     const x = d3.scaleUtc([x0, lastD], [M.l, W - M.r - yw]);
     const X = (d) => x(new Date(d + 'T00:00:00Z'));
     const g = svg.append('g');
-    if (m === 'r12') {                                             // Gewinn- und Verlustzone dezent hinterlegen
-      g.append('rect').attr('x', M.l).attr('width', W - M.r - yw - M.l).attr('y', y(y.domain()[1])).attr('height', Math.max(0, y(0) - y(y.domain()[1])))
-        .attr('fill', 'var(--color-fg)').attr('opacity', 0.025);
-    }
     g.selectAll('line.grid').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r - yw).attr('y1', (d) => y(d)).attr('y2', (d) => y(d))
       .attr('stroke', (d) => d === 0 ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)');
     g.selectAll('text.yt').data(ticks).join('text').attr('x', W - M.r).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end')
@@ -2321,36 +2375,22 @@
         if (!at.length) { tip.hidden = true; return; }
         const shown = at.map((a) => a.p.date).sort().pop();
         const dt = document.createElement('div'); dt.className = 'sd-tip-date';
-        dt.textContent = m === 'dd' ? `${shown < R.daily ? 'Woche bis ' : ''}${deDate(shown)} · Abstand zum eigenen Hoch`
-          : `${deDate(minusDays(shown, 365))} → ${deDate(shown)} · Rendite dieser 12 Monate`;
+        dt.textContent = `${shown < R.daily ? 'Woche bis ' : ''}${deDate(shown)} · Abstand zum eigenen Hoch`;
         tip.appendChild(dt);
         at.forEach(({q, p}) => {
-          if (m === 'dd') {
-            const pk = peakOf(p);
-            tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}` + (p.hd === 0 ? ' · neues Hoch' : pk ? ` · Hoch ${deDate(pk)}` : ''));
-          } else tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}`);
+          const pk = peakOf(p);
+          tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}` + (p.hd === 0 ? ' · neues Hoch' : pk ? ` · Hoch ${deDate(pk)}` : ''));
         });
         tip.hidden = false; placeTip(el, tip, px, W);
       }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
-  // Erklärung über dem 12-M-Chart mit dem aktuellen Beispiel (erste gewählte Strategie)
-  dash.draw('r12intro', (el) => {
-    const R = riskData('r12');
-    const q = R && R.series[0], p = q && q.pts[q.pts.length - 1];
-    el.textContent = 'Jeder Punkt zeigt, wie viel die Strategie in den 12 Monaten bis zu diesem Tag gewonnen oder verloren hat '
-      + '(über 0 % = Gewinn, unter 0 % = Verlust). So sieht man, wie gleichmäßig sie verdient: Liegt die Linie fast immer über 0 %, '
-      + 'gab es kaum ein verlorenes Jahr, egal wann man eingestiegen ist.'
-      + (p ? ` Beispiel: Der letzte Punkt von ${q.n} ist die Entwicklung vom ${deDate(minusDays(p.date, 365))} bis ${deDate(p.date)}: ${spct(p.v, 1)}.` : '');
-  });
-  // Tabellen unter den Charts: je gewählter Strategie, im gewählten Zeitraum
+  // Tabelle unter dem Drawdown-Chart: je gewählter Strategie, im gewählten Zeitraum
   dash.draw('risktable', (el) => {
     el.replaceChildren();
     const m = el.dataset.metric, R = riskData(m);
     if (!R || !R.series.length) return;
     const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody();
-    const cols = m === 'dd'
-      ? [['Strategie', ''], ['jetzt', 'n'], ['letztes Hoch', ''], ['tiefster Stand', '']]
-      : [['Strategie', ''], ['jetzt', 'n'], ['schlechteste · beste', ''], ['im Plus', 'n']];
+    const cols = [['Strategie', ''], ['jetzt', 'n'], ['letztes Hoch', ''], ['tiefster Stand', '']];
     cols.forEach(([h, c]) => { const th = document.createElement('th'); th.textContent = h; if (c) th.className = c; head.appendChild(th); });
     const dd2 = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '–');      // kurz: 28.01.26 (Handybreite)
     const sub = (main, small) => { const f = document.createDocumentFragment(); f.append(main);
@@ -2361,25 +2401,10 @@
       name.className = 'sd-rt-name'; first.className = 'sd-nw'; first.append(swatch(q.c), ' ' + w0);  // Farbe bleibt beim Namen
       name.append(first, wr.length ? ' ' + wr.join(' ') : '');
       const now = tr.insertCell(); now.className = 'n'; now.textContent = spct(last.v, 1);
-      if (m === 'dd') {
-        const pk = peakOf(last), low = q.pts.reduce((a, b) => (b.v < a.v ? b : a));
-        tr.insertCell().append(last.hd === 0 ? sub('neues Hoch', dd2(last.date)) : sub(pk ? dd2(pk) : '–', pk ? `vor ${num(last.hd, 0)} Tagen` : ''));
-        tr.insertCell().append(low.v === 0 ? sub('0 %', 'nie unter dem Hoch')
-          : sub(spct(low.v, 1), (low.date < R.daily ? 'Woche bis ' : '') + dd2(low.date)));
-      } else {
-        const lo = q.pts.reduce((a, b) => (b.v < a.v ? b : a)), hi = q.pts.reduce((a, b) => (b.v > a.v ? b : a));
-        const wk = q.pts.filter((p) => new Date(p.date + 'T00:00:00Z').getUTCDay() === 5);   // je Woche ein Wert (Freitag)
-        const my = (d) => `${d.slice(5, 7)}/${d.slice(2, 4)}`;           // Ende des 12-Monats-Zeitraums (MM/JJ)
-        const c3 = tr.insertCell();
-        c3.className = 'sd-rt-two';
-        [[lo, 'schlechteste'], [hi, 'beste']].forEach(([p, lab]) => {
-          const d = document.createElement('div'), s = document.createElement('span');
-          s.className = 'sd-rt-muted'; s.textContent = ` bis ${my(p.date)}`; d.title = `${lab} 12 Monate: ${deDate(minusDays(p.date, 365))} bis ${deDate(p.date)}`;
-          d.append(spct(p.v, 0), s); c3.appendChild(d);
-        });
-        const share = wk.length ? wk.filter((p) => p.v > 0).length / wk.length : null;
-        const c = tr.insertCell(); c.className = 'n'; c.textContent = share == null ? '–' : pct(share, 0);
-      }
+      const pk = peakOf(last), low = q.pts.reduce((a, b) => (b.v < a.v ? b : a));
+      tr.insertCell().append(last.hd === 0 ? sub('neues Hoch', dd2(last.date)) : sub(pk ? dd2(pk) : '–', pk ? `vor ${num(last.hd, 0)} Tagen` : ''));
+      tr.insertCell().append(low.v === 0 ? sub('0 %', 'nie unter dem Hoch')
+        : sub(spct(low.v, 1), (low.date < R.daily ? 'Woche bis ' : '') + dd2(low.date)));
     });
     el.appendChild(t);
   });

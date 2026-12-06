@@ -19,9 +19,9 @@ Zeigt die Bots **levGTAA · MR-Rebound-GTAA · levTipsRegime · 1xGTAA** und die
 - **Performance** – Equity der Strategien und deiner Mischungen (Mix A = 1/3 levTipsRegime + 2/3 levGTAA, Mix B = je 1/3
   levTipsRegime, 1xGTAA, levGTAA) mit den gehandelten Produkten in EUR, Kennzahlen,
   Monatsrenditen, Korrelation, **Drawdown-Verlauf** (Abstand zum eigenen bisherigen Hoch je Strategie, mit Datum des
-  letzten Hochs und tiefstem Stand) und **12-Monats-Rendite im Zeitverlauf** (je Tag die Rendite der 12 Monate davor, mit
-  schlechtesten/besten 12 Monaten und Anteil der Wochen im Plus) (`dashboard-data/equity.py`, `data/risk.csv`:
-  `dd_`, `hd_` = Tage seit dem Hoch, `r12_`). Tooltips aller Charts: Maus darüber oder antippen; auf dem Handy bleiben
+  letzten Hochs und tiefstem Stand; `dashboard-data/equity.py`, `data/risk.csv`: `dd_`, `hd_` = Tage seit dem Hoch) und
+  **Rendite je Kalenderjahr** (Neujahr bis Silvester ab 2015, laufendes Jahr bis zum letzten Kurs, Jahre im Plus; auf der
+  Seite aus den Monatsrenditen verkettet). Tooltips aller Charts: Maus darüber oder antippen; auf dem Handy bleiben
   sie stehen, waagerecht wischen verschiebt den Tag, Tippen außerhalb schließt sie.
 - **Rechner** – nur für deine wikifolios: Stückzahlen eintragen → Ist-Allokation, Ziel (Bot-Soll oder Tagessignal) mit
   Cash-Puffer für die wikifolio-Gebühren, Order in ganzen Stück. Positionen optional für alle Geräte in

@@ -3,7 +3,8 @@
 Aufruf: python3 tests/check_data.py [data-Ordner]   (Standard: data/ im Repo)
   - jede Datei aus manifest.json ist vorhanden und lesbar (außer optionalen, die erst ein Lauf anlegt)
   - health.json: Lauf-Zeile und Quell-Zeilen mit gültigem Status
-  - Risiko-Charts (risk.csv) passen zu den Kennzahlen (perf_stats.json): aktueller und maximaler Drawdown, 1 Jahr
+  - Drawdown-Chart (risk.csv) passt zu den Kennzahlen (perf_stats.json): aktueller und maximaler Drawdown, Datum des Hochs
+  - Rendite je Kalenderjahr (aus monthly_returns.json): laufendes Jahr = Kennzahl „lfd. Jahr“
   - Kursabgleich (price_check.json) ist vollständig und passt zur Zeile im Datenstatus
   - Herleitung (explain.json) für alle vier Strategien; Tagessignale enden nicht in der Zukunft
 Exit-Code 1 bei einem Fehler."""
@@ -58,7 +59,6 @@ if os.path.exists(os.path.join(D, "risk.csv")):
     num = lambda v: float(v) if v not in (None, "") else math.nan
     for k, s in stats.items():
         dd = [num(r.get(f"dd_{k}")) for r in risk if not math.isnan(num(r.get(f"dd_{k}")))]
-        r12 = [num(r.get(f"r12_{k}")) for r in risk if not math.isnan(num(r.get(f"r12_{k}")))]
         if not dd:
             check(f"risk.csv: Spalte dd_{k}", False, "fehlt oder leer")
             continue
@@ -77,8 +77,16 @@ if os.path.exists(os.path.join(D, "risk.csv")):
             pk = dt.date.fromisoformat(last) - dt.timedelta(days=h)
             check(f"Drawdown {k}: letztes eigenes Hoch {pk} liegt in der Kurve",
                   dt.date.fromisoformat(risk[0]["date"]) - dt.timedelta(days=7) <= pk <= dt.date.fromisoformat(last))
-        if s.get("y1") is not None and r12:
-            check(f"12 Monate {k}: zuletzt {r12[-1]:.4f} = Kennzahl 1 Jahr {s['y1']:.4f}", abs(r12[-1] - s["y1"]) <= 1e-4)
+
+# Rendite je Kalenderjahr: die Seite verkettet die Monatsrenditen eines Jahres; das laufende Jahr muss „lfd. Jahr“ ergeben
+mrs, stats = load("monthly_returns.json"), {s["key"]: s for s in load("perf_stats.json")}
+for k, s in stats.items():
+    if s.get("ytd") is None:
+        continue
+    y = s["end"][:4]
+    ms = [float(r["ret"]) for r in mrs if r["key"] == k and r["month"].startswith(y) and r.get("ret") is not None]
+    prod = math.prod(1 + m for m in ms) - 1 if ms else math.nan
+    check(f"Kalenderjahr {y} {k}: Monate verkettet {prod:.4f} = lfd. Jahr {s['ytd']:.4f}", abs(prod - s["ytd"]) <= 5e-4)
 
 if os.path.exists(os.path.join(D, "price_check.json")):
     pc = load("price_check.json")
