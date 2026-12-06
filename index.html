@@ -178,7 +178,32 @@
   .sd-h-ok { color: var(--color-ok); } .sd-h-warn { color: var(--color-warn); } .sd-h-bad { color: var(--color-bad); font-weight: 600; }
   .sd-sync.r8 > .sd-card { grid-row: span 8; }
   .sd-sync.r6 > .sd-card { grid-row: span 6; }
+  /* Signale am breiten Bildschirm: eine Strategie je Zeile, innen zwei Spalten (links Signal und nächster Wechsel,
+     rechts Verlauf); die Herleitung läuft über die ganze Breite, damit ihre Tabellen ohne seitliches Scrollen passen */
+  #signale .sd-grid2.r8 { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1140px) {
+    #signale .sd-sync.r8 > .sd-card { grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--cds-gap-xl); }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(2) { grid-column: 1; grid-row: 2; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(3) { grid-column: 1; grid-row: 3; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(4) { grid-column: 2; grid-row: 2 / span 2; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(5) { grid-column: 1 / -1; grid-row: 4; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(6) { grid-column: 1; grid-row: 5; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(7) { grid-column: 2; grid-row: 5; }
+    #signale .sd-sync.r8 > .sd-card > :nth-child(8) { grid-column: 1 / -1; grid-row: 6; }
+    #signale .sd-ex { width: auto; min-width: 0; }                 /* Tabellen so breit wie ihr Inhalt statt weit auseinandergezogen */
+  }
   .sd-card { scroll-margin-top: 72px; }
+  #wechsel tr.sd-nohandel td { color: var(--color-fg-muted); font-weight: 400; }
+  @media (max-width: 520px) {      /* Signalwechsel auf dem Handy: Datum + Strategie oben, vorher/neu darunter (statt seitlich scrollen) */
+    #wechsel .sd-tw.scroll table { min-width: 0; }
+    #wechsel thead { display: none; }
+    #wechsel tr { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-sm); padding: 6px 0; border-bottom: 1px solid var(--color-border-line); }
+    #wechsel td { border: 0; padding: 0; white-space: normal; }
+    #wechsel td:nth-child(3), #wechsel td:nth-child(4) { grid-column: 1 / -1; }
+    #wechsel td:nth-child(3)::before { content: "vorher: "; color: var(--color-fg-muted); }
+    #wechsel td:nth-child(4)::before { content: "neu: "; color: var(--color-fg-muted); }
+  }
   .sd-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--cds-gap-sm); margin: 0; font-size: var(--cds-font-size-caption); }
   .sd-dl dt { color: var(--color-fg-muted); font-weight: 600; }
   .sd-dl dd { margin: 0; color: var(--color-fg); }
@@ -226,6 +251,7 @@
   .sd-more > summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 6px; }
   .sd-more > * + * { margin-top: var(--cds-gap-sm); }
   .sd-tw { overflow-x: auto; }
+  .sd-tw.sd-more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), rgba(0, 0, 0, .15)); mask-image: linear-gradient(to right, #000 calc(100% - 36px), rgba(0, 0, 0, .15)); }
   .sd-tw.scroll { max-height: 24rem; overflow: auto; }
   .sd-tw.scroll table { min-width: 34rem; }
   .sd-tw.wide table { min-width: 32rem; }
@@ -268,15 +294,18 @@
   .sd-calc input { width: 6.5rem; text-align: right; padding: 4px 6px; }
   .sd-calc .t td { font-weight: 600; }
   .sd-prod { display: block; color: var(--color-fg-muted); font-size: 0.92em; overflow-wrap: anywhere; font-weight: 400; }
-  @media (max-width: 760px) {      /* Kennzahlen auf dem Handy: ein Block je Strategie, Monatsrenditen kompakt */
+  @media (max-width: 1180px) {     /* Kennzahlen auf Handy und Tablet: ein Block je Strategie (die Tabelle bräuchte ~1150 px) */
     #stats-card table { min-width: 0; }
     #stats-card thead { display: none; }
-    #stats-card tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px var(--cds-gap-sm); padding: 8px 6px; border-bottom: 1px solid var(--color-border-line); }
+    #stats-card tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 4px var(--cds-gap-sm); padding: 8px 6px; border-bottom: 1px solid var(--color-border-line); }
     #stats-card td { border: 0; padding: 0; text-align: left; white-space: normal; font-size: var(--cds-font-size-caption); }
     #stats-card td.k { grid-column: 1 / -1; font-size: var(--cds-font-size-body); }
     #stats-card td:nth-child(2) { grid-column: 1 / -1; color: var(--color-fg-muted); }
     #stats-card td:nth-child(2)::before { content: "seit "; }
     #stats-card td.n::before { content: attr(data-label); display: block; color: var(--color-fg-muted); font-size: 11px; }
+  }
+  @media (max-width: 1300px) { #months-card .sd-tw.scroll table { min-width: 0; } #months-card th, #months-card td { padding: 5px 3px; } }   /* ACWI-Spalte ohne Scrollen */
+  @media (max-width: 1100px) {      /* Monatsrenditen und Korrelation in der halben Breite kompakt */
     #months-card .sd-tw.scroll table { min-width: 0; }
     #months-card th, #months-card td { padding: 5px 2px; font-size: 11px; }
     #corr-card th, #corr-card td { padding: 5px 4px; font-size: 12px; }
@@ -615,8 +644,8 @@
           <p class="sd-note"><b>Wenn heute gehandelt würde (ohne Cooldown)</b> · <span data-draw="todaywhen" data-src="daily_1xgtaa" data-source="daily_1xgtaa build strategies">—</span></p>
           <div class="sd-chips big" data-draw="daychips" data-source="daily_1xgtaa" data-series="NASDAQ100 EM_SMALLCAP EMU_VALUE BONDS_7_10 GOLD COMMODITIES CASH_USD" data-strat="1xgtaa"></div>
           <div class="sd-prods" data-draw="prods" data-key="1xgtaa" data-mode="today" data-source="daily_1xgtaa"></div>
-          <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
-          <div class="sd-line sd-wrap"><span>davon umzuschichten (Geldmarkt-Baustein und Cash liegen beide in XEON)</span><b data-draw="val" data-source="today_compare" data-field="trade" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-line"><span>Abweichung Tagessignal zu gehalten (umzuschichten)</span><b data-draw="val" data-source="today_compare" data-field="trade" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-line sd-wrap"><span>nach Bausteinen gezählt (Geldmarkt-Baustein und Cash getrennt, liegen aber beide in XEON – ihr Tausch ist kein Handel)</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
           <div class="sd-kipp" data-draw="kipp" data-key="1xgtaa" data-source="explain"></div>
         </div>
         <div class="sd-slot">
@@ -2029,6 +2058,7 @@
     if (!rows) return;
     rows.forEach((r) => {
       const tr = document.createElement('tr'); tr.dataset.key = enc(r.date) + ',' + enc(r.strategy);
+      if (/kein Handel/.test(r.to || '')) tr.className = 'sd-nohandel';   // nur Tausch innerhalb XEON: dezent
       [deDate(r.date), r.strategy, r.from, r.to].forEach((t, i) => { const td = document.createElement('td'); if (i < 2) td.className = 'k'; td.textContent = t; tr.appendChild(td); });
       tb.appendChild(tr);
     });
@@ -2105,8 +2135,8 @@
         td.dataset.label = heads[i] || '';                 // Beschriftung für die Handy-Ansicht
         td.textContent = FMT[f](r[c]);
         if (c === 'label' && r.proxy_until) {             // lange Historie: bis wann Ersatzreihen mitlaufen
-          const sm = document.createElement('small'); sm.style.color = 'var(--color-fg-muted)';
-          sm.textContent = ` · bis ${r.proxy_until.slice(5, 7)}/${r.proxy_until.slice(0, 4)} teils Ersatzreihen`;
+          const sm = document.createElement('small'); sm.style.color = 'var(--color-fg-muted)'; sm.style.display = 'block'; sm.style.fontWeight = '400';   // eigene Zeile: Tabelle bleibt schmal genug
+          sm.textContent = `bis ${r.proxy_until.slice(5, 7)}/${r.proxy_until.slice(0, 4)} teils Ersatzreihen`;
           td.appendChild(sm);
         }
         if (/^spct/.test(f) && c !== 'maxdd' && c !== 'dd_now' && c !== 'worst_month') signClass(td, r[c]);
@@ -2817,6 +2847,14 @@
     const tb = t.createTBody(), cur = s0.gap;
     const gaps = [0, -0.025, -0.05, -0.075, -0.1, -0.15, -0.2, -0.3];
     const rowsG = gaps.filter((g) => Math.abs(g - cur) > 0.004).concat([cur]).sort((a, b) => b - a);
+    // Puffer hängt nicht vom HWM-Abstand ab (z. B. Bot ganz im Geldmarkt-ETF: kein starker Monat möglich): eine Zeile
+    // Text statt einer Tabelle mit lauter gleichen Werten
+    if (rowsG.every((g) => reserveSuggest(wf, g).r === s0.r)) {
+      const n1 = document.createElement('p'); n1.className = 'sd-note';
+      n1.textContent = `Puffer ${pct(s0.r, 2)} (${eur(total * s0.r)}), egal wie weit das wikifolio unter der High-Watermark steht: ${s0.risky < 0.005 ? 'der Bot hält gerade nur Cash bzw. den Geldmarkt-ETF, ein Monat mit neuem Hoch und Performancegebühr ist damit praktisch ausgeschlossen' : 'der mögliche Anstieg in einem Monat ist so klein, dass kaum Performancegebühr anfallen kann'} – es bleibt die Zertifikategebühr plus Reserve. ${s0.stage === 'emission' ? 'Emission läuft: Cash darf nicht negativ sein.' : ''}`.trim();
+      el.append(n1);
+      return;
+    }
     rowsG.forEach((g) => {
       const v = reserveSuggest(wf, g).r, tr = tb.insertRow(); if (g === cur) tr.className = 'cur';
       [g === cur ? `${g > -0.0005 ? 'an der HWM' : '−' + pct(-g, 1)} (jetzt)` : (g === 0 ? 'an der HWM' : '−' + pct(-g, 1)), pct(v, 2), eur(total * v)]
@@ -3095,6 +3133,16 @@
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => dash.setParams({range: b.dataset.range})));
   document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); }));
   document.querySelectorAll('[data-eqrange]').forEach((b) => b.addEventListener('click', () => dash.setParams({eqrange: b.dataset.eqrange})));
+
+  // Seitlich scrollbare Tabellen: rechts ausblenden, solange weitere Spalten folgen (sonst sieht man nicht, dass es mehr gibt)
+  const twMore = (w) => w.classList.toggle('sd-more-r', w.scrollWidth - w.clientWidth - w.scrollLeft > 4);
+  let twT = 0;
+  const twAll = () => { clearTimeout(twT); twT = setTimeout(() => document.querySelectorAll('.sd-tw').forEach(twMore), 150); };
+  document.addEventListener('scroll', (e) => { if (e.target.classList && e.target.classList.contains('sd-tw')) twMore(e.target); }, true);
+  new MutationObserver(twAll).observe(document.body, {childList: true, subtree: true});
+  addEventListener('resize', twAll);
+  document.addEventListener('toggle', twAll, true);
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', twAll));
 
   const wfSel = document.querySelectorAll('.sd-in-wf'), tgtSel = document.querySelectorAll('.sd-in-target');
   const res = document.querySelectorAll('.sd-in-reserve');
