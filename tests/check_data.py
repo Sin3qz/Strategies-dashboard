@@ -6,6 +6,7 @@ Aufruf: python3 tests/check_data.py [data-Ordner]   (Standard: data/ im Repo)
   - Drawdown-Chart (risk.csv) passt zu den Kennzahlen (perf_stats.json): aktueller und maximaler Drawdown, Datum des Hochs;
     Vola der letzten 12 Monate zuletzt = Kennzahl vol1y
   - Rendite je Kalenderjahr (aus monthly_returns.json): laufendes Jahr = Kennzahl „lfd. Jahr“
+  - Monatsperformance der wikifolios: Kette ab Index 100 = „seit Start“ laut wikifolio
   - Kursabgleich (price_check.json) ist vollständig und passt zur Zeile im Datenstatus
   - Herleitung (explain.json) für alle vier Strategien; Tagessignale enden nicht in der Zukunft
 Exit-Code 1 bei einem Fehler."""
@@ -85,6 +86,18 @@ if os.path.exists(os.path.join(D, "risk.csv")):
             pk = dt.date.fromisoformat(last) - dt.timedelta(days=h)
             check(f"Drawdown {k}: letztes eigenes Hoch {pk} liegt in der Kurve",
                   dt.date.fromisoformat(risk[0]["date"]) - dt.timedelta(days=7) <= pk <= dt.date.fromisoformat(last))
+
+# Monatsperformance der wikifolios: die Seite verkettet die Kalendermonate ab Index 100; das muss „seit Start“ ergeben
+if os.path.exists(os.path.join(D, "wikifolio_history.csv")):
+    hist = load("wikifolio_history.csv")
+    for w in load("wikifolios.json"):
+        if not w.get("price") or w.get("perf_since_start") is None:
+            continue
+        chain = float(w["price"]) / 100 - 1
+        check(f"wikifolio {w['key']}: Monate verkettet {chain:.4f} = seit Start {w['perf_since_start']:.4f}",
+              abs(chain - w["perf_since_start"]) <= 1e-3)
+        own = [r for r in hist if r["key"] == w["key"] and float(r["price"] or 0) > 0]
+        check(f"wikifolio {w['key']}: Aufzeichnung vorhanden ({len(own)} Tage)", len(own) > 0)
 
 # Rendite je Kalenderjahr: die Seite verkettet die Monatsrenditen eines Jahres; das laufende Jahr muss „lfd. Jahr“ ergeben
 mrs, stats = load("monthly_returns.json"), {s["key"]: s for s in load("perf_stats.json")}
