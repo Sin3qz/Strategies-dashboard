@@ -274,6 +274,25 @@ DAILY = (("levgtaa-signalbot", "levgtaa", "levGTAA"), ("mrreboundgtaa-signalbot"
          ("1xgtaa-signalbot", "1xgtaa", "1xGTAA"), ("levtipsregime-signalbot", "levtips", "levTipsRegime"))
 
 
+CACHED = {}                     # Rechnung -> Datum der letzten gesicherten Entscheidung (Neuberechnung ausgefallen)
+
+
+def cache_store(fname, key):
+    """Frisch gerechnete Entscheidungen (WORK/fname) als Rückfall für spätere Läufe sichern: data/cache/fname."""
+    os.makedirs(os.path.join(OUT, "cache"), exist_ok=True)
+    shutil.copyfile(os.path.join(WORK, fname), os.path.join(OUT, "cache", fname))
+    CACHED.pop(key, None)
+
+
+def cache_use(fname, key):
+    """Neuberechnung ausgefallen: gesicherte Entscheidungen nach WORK/fname legen (Performance rechnet damit weiter)."""
+    cf = os.path.join(OUT, "cache", fname)
+    if os.path.exists(cf):
+        shutil.copyfile(cf, os.path.join(WORK, fname))
+        with open(cf, encoding="utf-8") as fh:
+            CACHED[key] = (list(csv.DictReader(fh)) or [{}])[-1].get("date")
+
+
 EX_KEY = {"levgtaa": "levgtaa", "mrrebound": "mrreboundgtaa", "1xgtaa": "1xgtaa", "levtips": "levtipsregime"}
 
 
@@ -300,6 +319,7 @@ def daily(only=None):
             last, n = attempt(run, 2, f"Tagessignal {mode}")
             shutil.copyfile(tmp, os.path.join(OUT, f"daily_{mode}.csv"))
             shutil.copyfile(tmp[:-4] + "_decisions.csv", os.path.join(WORK, f"decisions_{mode}.csv"))
+            cache_store(f"decisions_{mode}.csv", mode)                    # Rückfall für die Performance bei späteren Ausfällen
             try:
                 with open(tmp[:-4] + "_explain.json", encoding="utf-8") as f:
                     explain[EX_KEY[mode]] = {"key": EX_KEY[mode], **json.load(f)}
@@ -316,6 +336,9 @@ def daily(only=None):
                     last = (list(csv.DictReader(fh)) or [{}])[-1].get("date")
             mark(sid, f"Tagessignal {name}", "Tagessignal (Yahoo + Bot-Code)", "fallback" if last else "error",
                  f"{reason(e)} → letzter gültiger Verlauf bleibt", "", getattr(e, "tries", 2), last)
+            # Performance: die letzten gesicherten Entscheidungen dieser Strategie weiterverwenden, damit nicht alle
+            # Kurven und Kennzahlen stehen bleiben (wird im Datenstatus der Performance genannt)
+            cache_use(f"decisions_{mode}.csv", mode)
 
     wjson("explain.json", [explain[k] for k in ("levgtaa", "levtipsregime", "1xgtaa", "mrreboundgtaa") if k in explain])
 
@@ -439,6 +462,8 @@ MANIFEST = {
     "timeline": ("timeline.json", "Zeitbalken der Bots", "Gehaltene Position der letzten 120 Handelstage bzw. Monatsentscheidungen je Strategie (timeline aus status_*.json)."),
     "holdings_log": ("holdings_log.csv", "Gespeicherte Positionen (Verlauf)", "Jede Speicherung aus dem Rechner: Zeitpunkt, Stand, wikifolio, Produkt, Stück, Kurs und Wert in EUR (save_holdings.py)."),
     "cash_watch": ("cash_watch.json", "Cash-Wächter", "Geschätztes Cash je wikifolio nach Gebühren seit dem letzten Handel bzw. deiner Eingabe, Reserve für 2 Handelstage, Auffüll-Vorschlag (cashwatch.py)."),
+    "risk": ("risk.csv", "Risiko-Verlauf", "Drawdown (Abstand zum bisherigen Hoch) und rollierende 12-Monats-Rendite je Strategie aus den Tageswerten, ausgedünnt wie equity.csv."),
+    "price_check": ("price_check.json", "Kursabgleich", "Yahoo-Schlusskurse der Signalwerte gegen Nasdaq.com bzw. Coinbase (letzte 10 Handelstage, pricecheck.py)."),
     "health": ("health.json", "Datenstatus", "Status jeder Datenquelle des letzten Laufs: ok, mit Wiederholung geladen, Warnung, letzter Stand (Rückfallebene) oder Fehler, mit Grund, Weg und letztem Erfolg."),
     "build": ("build.json", "Letzte Aktualisierung", "Zeitpunkt des letzten Laufs der Aktualisierung und Quellen, die dabei nicht geladen werden konnten."),
     "wikifolios": ("wikifolios.json", "wikifolio-Kennzahlen",
@@ -487,21 +512,73 @@ def holdings():
         wjson("wikifolio_holdings.json", HOLDINGS_TEMPLATE)
 
 
+TOKEN = {}                      # Token-Prüfung des Zeitgebers (kick_bots.py, Zeile key="token")
+TOKEN_WARN_DAYS = 14
+
+
+def token_problem():
+    """-> (Schlüssel, Text) wenn das Token für die Bot-Anstöße ungültig ist oder bald abläuft, sonst (None, None)."""
+    st = TOKEN.get("status")
+    if st == "invalid":
+        return "token_invalid", ("Token ungültig oder abgelaufen (GitHub-API HTTP 401): Bots können nicht angestoßen werden. "
+                                 "Neues Token erzeugen und als Secret PAT_DISPATCH bzw. PAT_PUSH im Repo Strategies-dashboard hinterlegen.")
+    if st == "ok" and TOKEN.get("expires"):
+        exp = dt.datetime.fromisoformat(TOKEN["expires"]).astimezone(TZ)
+        days = (exp - NOW).total_seconds() / 86400
+        if days <= TOKEN_WARN_DAYS:
+            return f"token_exp_{exp.date().isoformat()}", (f"Token läuft am {exp:%d.%m.%Y} ab (in {max(0, days):.0f} Tagen): "
+                                                           "rechtzeitig verlängern bzw. neu erzeugen und als Secret PAT_DISPATCH/PAT_PUSH "
+                                                           "hinterlegen (auch in den Bot-Repos, falls dort dasselbe Token steckt).")
+    return None, None
+
+
 def kick_status():
     """Ergebnis des Zeitgebers (kick_bots.py) in den Datenstatus übernehmen."""
     f = os.environ.get("KICK_FILE")
     if not f or not os.path.exists(f):
         return
     rows = json.load(open(f, encoding="utf-8"))
+    TOKEN.clear()
+    TOKEN.update(next((r for r in rows if r.get("key") == "token"), {}))
+    rows = [r for r in rows if r.get("key") != "token"]
     kicked = [r for r in rows if r.get("action") == "kicked"]
     miss = [r for r in rows if r.get("action") == "missing_token"]
     err = [r for r in rows if r.get("action") == "error"]
     parts = [f"{r['name']}: {r['detail']}" for r in kicked + miss + err]
-    status = "warn" if (miss or err) else "ok"
+    _, tok = token_problem()
+    if tok:
+        parts.insert(0, tok)
+    elif TOKEN.get("expires"):
+        parts.append(f"Token gültig bis {dt.datetime.fromisoformat(TOKEN['expires']).astimezone(TZ):%d.%m.%Y}")
+    status = "warn" if (miss or err or tok) else "ok"
     detail = " · ".join(parts) if parts else "alle Bots heute schon gelaufen bzw. noch nicht fällig"
     HEALTH["kick"] = {"id": "kick", "name": "Zeitgeber (Bots anstoßen)", "group": "Bots", "status": status, "detail": detail,
                       "via": "GitHub-API workflow_dispatch", "tries": 1, "data_asof": NOW.date().isoformat(),
                       "last_ok": NOW.isoformat(timespec="minutes"), "since": None}
+
+
+QUIET = (22, 7)                 # Nachtruhe (Berlin) wie notify.py: Hinweise kommen mit dem ersten Lauf ab 7 Uhr
+
+
+def once(seen, key, title, body, tags="warning"):
+    """ntfy genau einmal je Schlüssel (Zustand in health.json, Zeile „run“, Feld „notified“). Nachts nicht senden und nicht
+    merken, damit der Hinweis mit dem ersten Lauf ab 7 Uhr kommt; scheitert das Senden, versucht es der nächste Lauf."""
+    if key in seen:
+        return None
+    if NOW.hour >= QUIET[0] or NOW.hour < QUIET[1]:
+        print(f"Nachtruhe: Hinweis „{title}“ kommt mit dem ersten Lauf ab {QUIET[1]} Uhr")
+        return None
+    try:
+        from send_ntfy import send_ntfy
+        ok = send_ntfy(title, body + "\n\nhttps://sin3qz.github.io/Strategies-dashboard/", tags=tags)
+    except Exception as e:
+        print("Hinweis nicht gesendet:", e)
+        ok = False
+    if ok is None:                                     # kein NTFY_TOPIC: nichts gesendet, nichts gemerkt
+        return None
+    if ok:
+        seen.add(key)
+    return (title, bool(ok))
 
 
 def push_status(sent):
@@ -532,8 +609,10 @@ def gtaa3x():
         d, _ = clone("levgtaa-signalbot")
         attempt(lambda: subprocess.run([sys.executable, os.path.join(HERE, "gtaa3x.py"), d, os.path.join(WORK, "decisions_3xgtaa.csv")],
                                        check=True, timeout=900), 2, "3xGTAA")
+        cache_store("decisions_3xgtaa.csv", "3xgtaa")
     except Exception as e:
         traceback.print_exc(); print("3xGTAA nicht gerechnet:", reason(e))
+        cache_use("decisions_3xgtaa.csv", "3xgtaa")
 
 
 def gtaa1x_long():
@@ -546,8 +625,20 @@ def gtaa1x_long():
         d, _ = clone("1xgtaa-signalbot")
         attempt(lambda: subprocess.run([sys.executable, os.path.join(HERE, "gtaa1x_long.py"), d, f], check=True, timeout=900),
                 2, "1xGTAA lang")
+        cache_store("decisions_1xgtaa_long.csv", "1xgtaa_long")
     except Exception as e:
         traceback.print_exc(); print("1xGTAA lange Historie nicht gerechnet:", reason(e))
+        cache_use("decisions_1xgtaa_long.csv", "1xgtaa_long")   # sonst begänne die 1xGTAA-Kurve (und Mix B) erst 08/2022
+
+
+LABEL_DAILY = {**{mode: name for _, mode, name in DAILY}, "1xgtaa_long": "1xGTAA (Historie vor 08/2022)", "3xgtaa": "3xGTAA (Vergleich)"}
+
+
+def deDate(d):
+    try:
+        return dt.date.fromisoformat(str(d)[:10]).strftime("%d.%m.%Y")
+    except Exception:
+        return str(d)
 
 
 def performance(equity):
@@ -557,8 +648,10 @@ def performance(equity):
         issues, n = attempt(lambda: equity.run(WORK, OUT), 2, "Performance")
         for x in issues or []:
             print("Hinweis Kursdaten:", x)
-        mark("perf", "Performance (Produktkurse Yahoo)", "Performance", "ok" if n == 1 else "retry_ok",
-             "; ".join(issues or []) or ("" if n == 1 else f"gerechnet im {n}. Versuch"), "Yahoo (yahooquery)", n,
+        cached = [f"{LABEL_DAILY.get(m, m)} mit den gesicherten Entscheidungen bis {deDate(d)} "
+                  f"({'Tagessignal' if m in {x[1] for x in DAILY} else 'Neuberechnung'} ausgefallen)" for m, d in CACHED.items()]
+        mark("perf", "Performance (Produktkurse Yahoo)", "Performance", "warn" if cached else "ok" if n == 1 else "retry_ok",
+             "; ".join(cached + list(issues or [])) or ("" if n == 1 else f"gerechnet im {n}. Versuch"), "Yahoo (yahooquery)", n,
              NOW.date().isoformat())
     except Exception as e:
         traceback.print_exc()
@@ -594,6 +687,29 @@ def us_closes():
     """Letzter abgeschlossener und naechster NYSE-Handelstag (Bezug fuer „aktuell“ auf der Seite)."""
     c = calendars()
     return c.get("last_close"), c.get("next_close")
+
+
+def price_check(seen, sent):
+    """Kursabgleich mit zweiter Quelle (pricecheck.py) -> price_check.json, Datenstatus, ntfy je neuer Abweichung."""
+    import pricecheck as PC
+    cal = calendars()
+    if not cal.get("last_close"):
+        raise RuntimeError("Handelskalender fehlt")
+    rows = PC.check(dt.date.fromisoformat(cal["last_close"]))
+    wjson("price_check.json", rows)
+    st, det = PC.summary(rows)
+    mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", st, det, "Nasdaq.com / Coinbase", 1, cal["last_close"])
+    for r in rows:
+        alerts = [(f"px_{r['ticker']}_{b['date']}", f"Yahoo {b['dev'] * 100:+.2f} % gegenüber {r['source']} am "
+                   f"{dt.date.fromisoformat(b['date']):%d.%m.%Y}") for b in r.get("recent_bad") or []]
+        alerts += [(f"pxm_{r['ticker']}_{d}", f"bei Yahoo fehlt der Schluss vom {dt.date.fromisoformat(d):%d.%m.%Y} "
+                    f"({r['source']} hat ihn)") for d in (r.get("missing") or [])[-2:]]
+        for key, what in alerts:
+            res = once(seen, key, f"Kursabgleich: {r['ticker']} auffaellig",
+                       f"{r['name']} ({r['ticker']}): {what}.\nToleranz {r['tol'] * 100:.1f} %. Verwendet von: {r['used']}.\n"
+                       "Signale dieses Tages prüfen (Seite Signale, Herleitung); die Bots rechnen nur mit Yahoo.", tags="mag")
+            if res:
+                sent.append(res)
 
 
 def calendars():
@@ -671,6 +787,7 @@ def main():
                 HEALTH[k]["status"] = "retry_ok" if HEALTH[k]["status"] == "ok" else HEALTH[k]["status"]
         ERRORS[:] = [f"{h['name']}: {h['detail']}" for h in HEALTH.values() if h["status"] in BAD]
     holdings()
+    sent = []
     try:
         sent = notify.run(OUT) or []
         for t, ok in sent:
@@ -679,17 +796,37 @@ def main():
     except Exception as e:
         traceback.print_exc(); print("Push-Hinweise nicht geprüft:", reason(e))
 
-    order = ["kick"] + [f"bot_{k}" for k in REPOS] + [f"daily_{m}" for _, m, _ in DAILY] + [f"wf_{k}" for k in WIKIFOLIOS] + ["perf", "push"]
+    # einmalige Hinweise (Zustand in health.json): Token ungültig / läuft bald ab
+    seen = set(prev.get("notified") or [])
+    tkey, ttxt = token_problem()
+    if tkey:
+        r = once(seen, tkey, "Dashboard: Token fuer Bot-Anstoesse", ttxt, tags="key")
+        if r:
+            sent.append(r)
+    seen = {k for k in seen if not k.startswith("token_") or k == tkey}    # behobenes Token-Problem: wieder scharf
+    try:
+        price_check(seen, sent)
+    except Exception as e:
+        traceback.print_exc()
+        mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", "warn", f"Abgleich nicht gelaufen: {reason(e)}", "", 1, None)
+    cutoff = (NOW.date() - dt.timedelta(days=40)).isoformat()                # alte Kurs-Schlüssel vergessen
+    seen = {k for k in seen if not k.startswith(("px_", "pxm_")) or k.rsplit("_", 1)[-1] >= cutoff}
+    if "push" in HEALTH and sent:
+        push_status(sent)
+
+    order = ["kick"] + [f"bot_{k}" for k in REPOS] + [f"daily_{m}" for _, m, _ in DAILY] + ["pricecheck"] + [f"wf_{k}" for k in WIKIFOLIOS] + ["perf", "push"]
     health = sorted(HEALTH.values(), key=lambda h: order.index(h["id"]) if h["id"] in order else 99)
     worst = "error" if any(h["status"] == "error" for h in health) else "fallback" if any(h["status"] == "fallback" for h in health) \
         else "warn" if any(h["status"] == "warn" for h in health) else "retry_ok" if any(h["status"] == "retry_ok" for h in health) else "ok"
-    streak = (prev.get("streak", 0) + 1) if worst in BAD else 0
-    alerted = alert(health, streak, prev.get("alerted", False))
     run_url = (f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
                if os.environ.get("GITHUB_RUN_ID") else None)
+    # Neustart nach 5 Minuten im selben Workflow-Lauf: zählt nicht als weiterer gestörter Lauf
+    same_run = bool(run_url) and prev.get("run_url") == run_url
+    streak = (prev.get("streak", 0) + (0 if same_run else 1)) if worst in BAD else 0
+    alerted = alert(health, streak, prev.get("alerted", False))
     # Tabelle: erste Zeile = Lauf, danach je Quelle eine Zeile (gleiche Form wie die übrigen Datensätze)
     wjson("health.json", [{"kind": "run", "id": "run", "built": NOW.isoformat(timespec="minutes"), "overall": worst, "passes": passes,
-                           "streak": streak, "alerted": alerted, "run_url": run_url}] + [{"kind": "source", **h} for h in health])
+                           "streak": streak, "alerted": alerted, "run_url": run_url, "notified": sorted(seen)}] + [{"kind": "source", **h} for h in health])
     man = {k: {"file": f, "title": t, "description": d} for k, (f, t, d) in MANIFEST.items()}
     missing = [k for k, m in man.items() if not os.path.exists(os.path.join(OUT, m["file"]))]
     wjson("manifest.json", {"datasets": man})

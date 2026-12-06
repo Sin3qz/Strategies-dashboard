@@ -16,7 +16,8 @@ Manuell mit Schalter „force“ (Run workflow): alle Bots sofort neu rechnen, e
 (nur nicht, wenn gerade ein Lauf läuft). KICK_WAIT: so viele Sekunden höchstens warten, bis angestoßene Läufe fertig sind.
 Benötigt ein Token mit „Actions: Read and write“ für die vier Bot-Repos (Secret PAT_DISPATCH, sonst PAT_PUSH).
 Ohne Token wird nur geprüft.
-Ergebnis als JSON-Liste nach KICK_FILE (für den Datenstatus der Seite).
+Ergebnis als JSON-Liste nach KICK_FILE (für den Datenstatus der Seite), dazu eine Zeile key="token" mit Gültigkeit und
+Ablaufdatum des Tokens (refresh.py warnt per ntfy, wenn er ungültig ist oder in 14 Tagen abläuft).
 """
 import datetime as dt
 import json
@@ -56,6 +57,34 @@ def status(repo, fn, token):
         h["Authorization"] = f"Bearer {token}"
     with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+def token_check(token):
+    """Gültigkeit und Ablaufdatum des Tokens (GitHub schickt bei befristeten Tokens den Header
+    github-authentication-token-expiration mit). -> dict für kick.json (Zeile key="token")."""
+    rec = {"key": "token", "name": "Token", "action": "token"}
+    if not token:
+        return {**rec, "status": "missing"}
+    req = urllib.request.Request(f"https://api.github.com/repos/{USER}/{BOTS[0][2]}",
+                                 headers={"User-Agent": "Mozilla/5.0", "Accept": "application/vnd.github+json",
+                                          "Authorization": f"Bearer {token}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            exp = r.headers.get("github-authentication-token-expiration")
+    except urllib.error.HTTPError as e:
+        return {**rec, "status": "invalid" if e.code == 401 else "error", "detail": f"HTTP {e.code}"}
+    except Exception as e:
+        return {**rec, "status": "error", "detail": f"{type(e).__name__}: {e}"}
+    expires = None
+    if exp:                                              # z. B. „2027-01-05 10:00:00 UTC“ oder „… +0100“
+        for fmt in ("%Y-%m-%d %H:%M:%S %Z", "%Y-%m-%d %H:%M:%S %z"):
+            try:
+                d = dt.datetime.strptime(exp.strip(), fmt)
+                expires = (d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)).isoformat(timespec="minutes")
+                break
+            except ValueError:
+                pass
+    return {**rec, "status": "ok", "expires": expires, "expires_raw": exp}
 
 
 def busy(repo, wf, token):
@@ -176,6 +205,12 @@ def main():
             rec.update(action="error", detail=f"{type(e).__name__}: {e}")
         print(f"{name}: {rec['action']} – {rec['detail']}")
         out.append(rec)
+    try:
+        tk = token_check(token)
+    except Exception as e:                               # nie die Anstöße verhindern
+        tk = {"key": "token", "name": "Token", "action": "token", "status": "error", "detail": str(e)}
+    print("Token:", tk.get("status"), tk.get("expires") or tk.get("detail") or "")
+    out.append(tk)
     wait = int(os.environ.get("KICK_WAIT") or 0)
     if kicked and wait > 0:
         try:

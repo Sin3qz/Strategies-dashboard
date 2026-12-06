@@ -37,6 +37,7 @@
   .sd-chart { position: relative; min-height: 220px; }
   .sd-chart.sm { min-height: 180px; }
   .sd-chart.lg { min-height: 300px; }
+  .sd-h-gap { margin-top: var(--cds-gap-md); }
   .sd-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
   .sd-tip-date { color: var(--cds-text-secondary); margin-bottom: 2px; }
   .sd-tip-row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
@@ -115,6 +116,14 @@
   .sd-ex td:first-child, .sd-ex th:first-child { position: sticky; left: 0; z-index: 1; background: var(--color-panel, var(--color-bg)); }   /* Baustein bleibt beim seitlichen Scrollen stehen */
   .sd-ex-h { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
   .sd-ex-h b { color: var(--color-fg); }
+  .sd-kipp { display: grid; gap: var(--cds-gap-xs); }
+  .sd-kipp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--cds-font-size-caption); }
+  .sd-kipp-list li { border-left: 3px solid var(--cds-chart-grid); padding: 2px 0 2px 8px; }
+  .sd-kipp-list li.knapp { border-left-color: var(--color-warn); }
+  .sd-kipp-list li.still { opacity: 0.75; }
+  .sd-kipp-t b { color: var(--color-fg); }
+  .sd-kipp-d { color: var(--color-fg-muted); }
+  .sd-kipp-f { color: var(--color-fg); }
   .sd-ex-why { margin: 0; padding-left: 1.1em; font-size: var(--cds-font-size-caption); display: grid; gap: 2px; }
   .sd-prods b { font-weight: 600; color: var(--color-fg); }
   .sd-isin { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
@@ -413,6 +422,7 @@
           <div class="sd-chips big" data-draw="daychips" data-source="daily_levgtaa" data-series="NASDAQ100 BTC UST_IEF GOLD" data-strat="levgtaa"></div>
           <div class="sd-prods" data-draw="prods" data-key="levgtaa" data-mode="today" data-source="daily_levgtaa"></div>
           <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=levgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-kipp" data-draw="kipp" data-key="levgtaa" data-source="explain"></div>
         </div>
         <div class="sd-slot">
           <div class="sd-chart" data-draw="stack" data-source="daily_levgtaa" data-series="NASDAQ100 BTC UST_IEF GOLD"></div>
@@ -461,6 +471,7 @@
           <div class="sd-chips big" data-draw="tipschips" data-source="levtips_today"></div>
           <div class="sd-prods" data-draw="prods" data-key="levtipsregime" data-mode="today" data-source="levtips_today"></div>
           <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=levtipsregime" data-fmt="pct1">—</b></div>
+          <div class="sd-kipp" data-draw="kipp" data-key="levtipsregime" data-source="explain"></div>
         </div>
         <div class="sd-slot">
           <div class="sd-chart" data-draw="tips" data-source="daily_levtips"></div>
@@ -509,6 +520,7 @@
           <div class="sd-prods" data-draw="prods" data-key="1xgtaa" data-mode="today" data-source="daily_1xgtaa"></div>
           <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
           <div class="sd-line sd-wrap"><span>davon umzuschichten (Geldmarkt-Baustein und Cash liegen beide in XEON)</span><b data-draw="val" data-source="today_compare" data-field="trade" data-where="key=1xgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-kipp" data-draw="kipp" data-key="1xgtaa" data-source="explain"></div>
         </div>
         <div class="sd-slot">
           <div class="sd-chart" data-draw="stack" data-source="daily_1xgtaa" data-series="NASDAQ100 EM_SMALLCAP EMU_VALUE BONDS_7_10 GOLD COMMODITIES CASH_USD"></div>
@@ -557,6 +569,7 @@
           <div class="sd-chips big" data-draw="daychips" data-source="daily_mrrebound" data-series="NASDAQ100 EM INDIA TLT_LONG" data-strat="mrreboundgtaa"></div>
           <div class="sd-prods" data-draw="prods" data-key="mrreboundgtaa" data-mode="today" data-source="daily_mrrebound"></div>
           <div class="sd-line"><span>Abweichung Tagessignal zu gehalten</span><b data-draw="val" data-source="today_compare" data-field="turnover" data-where="key=mrreboundgtaa" data-fmt="pct1">—</b></div>
+          <div class="sd-kipp" data-draw="kipp" data-key="mrreboundgtaa" data-source="explain"></div>
         </div>
         <div class="sd-slot">
           <div class="sd-chart" data-draw="stack" data-source="daily_mrrebound" data-series="NASDAQ100 EM INDIA TLT_LONG"></div>
@@ -595,8 +608,8 @@
       <dl class="sd-dl">
         <dt>Läufe</dt><dd>GitHub Actions täglich 05:17 UTC (der US-Schluss vom Vortag liegt vor), Sicherheitsläufe 06:47, 08:47, 11:47, 15:17, 18:47 UTC: jeder rechnet nur, wenn an diesem Tag noch kein Lauf erfolgreich war. GitHub startet geplante Läufe oft Stunden später. Deshalb stößt jede Dashboard-Aktualisierung jeden Bot an, der an diesem Tag noch nicht gelaufen ist (Zeitgeber, 05:15–21:30 UTC); mit dem externen Anstoß alle 30 Minuten (cron-job.org) kommen die Signale pünktlich. Alle vier Bots sofort neu rechnen: im Repo Strategies-dashboard → Actions → Dashboard-Daten aktualisieren → Run workflow mit Haken „Alle vier Bots jetzt neu rechnen lassen“.</dd>
         <dt>Signal</dt><dd>immer auf 1x-Schlusskursen (Yahoo) der Signal-Ticker, nie auf den gehebelten Produkten; Handel am Handelstag nach dem Signal (NYSE-Kalender). Wochenendkurse hat nur Bitcoin: levGTAA nimmt dafür den jüngsten abgeschlossenen Tagesschluss vor dem Handelstag, alle anderen Bausteine und Bots den Schluss des letzten US-Handelstags.</dd>
-        <dt>Datenprüfung</dt><dd>letzter Kurs vom erwarteten Handelstag, Lücken, Tagessprünge &gt; 30 % (nicht bei Bitcoin), Mindestlänge der Reihen, abgeschnittene Yahoo-Antworten; sind Kurse veraltet, entscheidet der Bot nicht und versucht es im nächsten Lauf.</dd>
-        <dt>Meldungen</dt><dd>Discord bei jedem Lauf. ntfy-Push: levTipsRegime und 1xGTAA nur bei echtem Wechsel, levGTAA und MR-Rebound an jedem Monatswechsel (auch „keine Änderung“); nur an US-Handelstagen, genau einmal (gespeicherter Zustand), schlägt ein Push fehl, wiederholt der nächste Lauf. Das Dashboard meldet zusätzlich, wenn ein Tagessignal kippt oder die Aktualisierung gestört ist.</dd>
+        <dt>Datenprüfung</dt><dd>letzter Kurs vom erwarteten Handelstag, Lücken, Tagessprünge &gt; 30 % (nicht bei Bitcoin), Mindestlänge der Reihen, abgeschnittene Yahoo-Antworten; sind Kurse veraltet, entscheidet der Bot nicht und versucht es im nächsten Lauf. Das Dashboard vergleicht zusätzlich die Signal-Kurse mit einer zweiten Quelle (Kursabgleich unten).</dd>
+        <dt>Meldungen</dt><dd>Discord bei jedem Lauf. ntfy-Push: levTipsRegime und 1xGTAA nur bei echtem Wechsel, levGTAA und MR-Rebound an jedem Monatswechsel (auch „keine Änderung“); nur an US-Handelstagen, genau einmal (gespeicherter Zustand), schlägt ein Push fehl, wiederholt der nächste Lauf. Das Dashboard meldet zusätzlich: Tagessignal gekippt, Vorschau am Tag einer Monatsentscheidung (levGTAA, MR-Rebound), Kursabgleich auffällig, wikifolio weicht um eine weitere 3-%-Stufe vom Bot-Soll ab, Token für den Zeitgeber ungültig oder läuft in 14 Tagen ab, Aktualisierung gestört (3 Läufe in Folge) und wieder in Ordnung, Cash-Puffer knapp. Nachtruhe 22–7 Uhr.</dd>
         <dt>Tagessignal</dt><dd>das Dashboard rechnet jeden Tag mit dem Code der Bots: levGTAA und MR-Rebound so, als wäre der Tag ein Monatsletzter; levTipsRegime und 1xGTAA ohne Cooldown. Abweichung = Anteil, der umgeschichtet würde.</dd>
       </dl>
     </div>
@@ -610,6 +623,16 @@
           </table>
         </div>
       </div>
+    <div class="sd-card" id="kursabgleich">
+      <h3>Kursabgleich mit zweiter Quelle<small class="sd-muted" data-draw="pcsum" data-source="price_check"></small></h3>
+      <div class="sd-tw">
+        <table class="sd-pc">
+          <thead><tr><th>Signalwert</th><th>Verwendet von</th><th class="n">Yahoo</th><th class="n">2. Quelle</th><th class="n">Abw. (max 10 T)</th><th>Status</th></tr></thead>
+          <tbody data-draw="pricecheck" data-source="price_check"></tbody>
+        </table>
+      </div>
+      <p class="sd-note">Die Bots rechnen nur mit Yahoo-Kursen. Bei jedem Lauf werden die Yahoo-Schlusskurse der letzten 10 Handelstage gegen Nasdaq.com bzw. Coinbase (Bitcoin, UTC-Tagesschluss) verglichen; Toleranz 0,5 % (Bitcoin 1 %, verschiedene Börsen). Gold-Future und S&amp;P 500 Total Return haben keine freie gleiche Quelle: verglichen wird die Tagesrendite mit GLD bzw. SPY (Toleranz 4 % bzw. 1,2 %, über der größten Differenz 2023–2026) – das erkennt nur grobe Fehler. Sensex und EMU Value (Xetra): keine freie zweite Quelle, geprüft wird nur, ob der Kurs aktuell ist. Bei einer Abweichung kommt ein Push (einmal je Wert und Tag).</p>
+    </div>
     <div class="sd-card" id="signale-info">
       <h3>Zu dieser Seite</h3>
       <p class="sd-note">Je Strategie oben das gehaltene Bot-Signal und das heute simulierte (mit Produkt und ISIN), darunter das simulierte Signal für jeden US-Handelstag (gehandelt am nächsten Handelstag) und unter „So kommt das Signal zustande“ jeder Rechenschritt mit allen Werten; ganz unten der Aufbau der Strategie. Wie die Simulation rechnet, steht unten unter „So laufen die Bots“.</p>
@@ -627,6 +650,13 @@
       </div>
       <div class="sd-chart lg" data-draw="equity" data-source="equity"></div>
       <div class="sd-legend" data-draw="eqlegend" data-source="equity"></div>
+    </div>
+    <div class="sd-card" id="risk-card">
+      <h3>Drawdown (Abstand zum bisherigen Hoch)</h3>
+      <div class="sd-chart" data-draw="riskchart" data-metric="dd" data-source="risk"></div>
+      <h3 class="sd-h-gap">Rollierende 12-Monats-Rendite</h3>
+      <div class="sd-chart" data-draw="riskchart" data-metric="r12" data-source="risk"></div>
+      <p class="sd-note">Gleiche Auswahl und gleicher Zeitraum wie die Wertentwicklung oben (Strategien dort an- und abwählen). Drawdown = Verlust seit dem bisher höchsten Stand (seit Beginn der Kurve, nicht erst im gewählten Zeitraum), 0 % = neues Hoch; vor den letzten 400 Tagen je Woche der tiefste Wert, sodass jedes Tief aus „Max-DD“ in den Kennzahlen sichtbar bleibt. 12-Monats-Rendite = Wertentwicklung über das jeweils letzte Jahr; beginnt ein Jahr nach dem Start der Kurven.</p>
     </div>
     <div class="sd-card" id="stats-card">
       <h3>Kennzahlen</h3>
@@ -1103,8 +1133,10 @@
       + (cl.cached && cl.cached.length ? ` · aus dem Zwischenspeicher (offline): ${cl.cached.length} Dateien` : '')
       + (cl.failed && cl.failed.length ? ` · nicht geladen: ${cl.failed.join(', ')} (die Seite lädt alle 10 Minuten neu)` : ''));
     p('Rückfallebenen: 0) Zeitgeber: jede Aktualisierung stößt Bots an, die heute noch nicht gelaufen sind · 1) jede Anfrage bis zu 3 Versuche · 2) Bot-Dateien über Ersatzwege (GitHub-API, jsDelivr), Bot-Code als Tarball · '
-      + '3) fällt eine Quelle aus, bleibt nur ihr letzter gültiger Stand · 4) zweiter Durchgang nach 150 s · 5) Neustart des ganzen Laufs nach 5 min · '
-      + '6) stündlicher Lauf · 7) ntfy-Push nach 3 gestörten Läufen in Folge · im Browser: 3 Ladeversuche je Datei, offline der gespeicherte Stand.');
+      + '3) fällt eine Quelle aus, bleibt nur ihr letzter gültiger Stand; fällt ein Tagessignal aus, rechnet die Performance mit den gesicherten Entscheidungen dieser Strategie weiter · '
+      + '4) zweiter Durchgang nach 150 s · 5) Neustart des ganzen Laufs nach 5 min (zählt nicht als weiterer gestörter Lauf) · '
+      + '6) stündlicher Lauf · 7) ntfy-Push nach 3 gestörten Läufen in Folge · 8) Totmannschalter healthchecks.io (meldet, wenn die Läufe ganz ausbleiben; optional, README) · '
+      + 'im Browser: 3 Ladeversuche je Datei, offline der gespeicherte Stand.');
   });
 
   dash.draw('sw', (el) => { el.style.background = el.dataset.i === 'cash' ? 'var(--cds-chart-muted)' : dash.colors[Number(el.dataset.i)]; });
@@ -1409,6 +1441,140 @@
     resultChips(box, 'mrreboundgtaa', x.w, x.cash);
   };
 
+  // ---------- Wie nah ist der nächste Wechsel? Abstand jedes Schalters zu seiner Schwelle (aus dem heute simulierten
+  // Signal der Herleitung). Abstand > 0 = Puffer (so viel darf sich der Wert verschlechtern), < 0 = fehlt bis zum Kippen.
+  const pp = (v, d = 1) => `${num(Math.abs(v) * 100, d)} %`;
+  const KNAPP = 0.01;                                          // < 1 Prozentpunkt bis zur Schwelle = knapp
+  const kippLev = (x) => {
+    const P = x.params, nL = P.n_long, out = [];
+    const mom = (a) => x.rankings.map((r) => (r.rows.find((q) => q.asset === a) || {}).mom);
+    x.assets.forEach((a) => {
+      const m = mom(a.asset), mMax = Math.max(...m), mMin = Math.min(...m), held = a.w > 0.0005;
+      const momOk = mMin > 0, momNone = mMax <= 0, trOk = a.trend_min > 0, trNone = a.trend_max <= 0;
+      const mTxt = `Momentum ${x.rankings.map((r, k) => spct(m[k], 1)).join(' / ')}`;
+      const tTxt = `SMA${P.sma_short} > SMA L bei ${Math.round(a.cross_share * nL)}/${nL}`;
+      if (momOk && trOk) {
+        const buf = Math.min(mMin, a.trend_min);
+        out.push({t: `${NM(a.asset)} bleibt zulässig`, now: `${mTxt} · ${tTxt}`, d: buf,
+          dt: `Puffer: Momentum ${pp(mMin)}, Trend ${pp(a.trend_min)} (kürzester Abstand SMA${P.sma_short} zu SMA L)`,
+          f: `fällt ${mMin <= a.trend_min ? 'das Momentum unter 0' : 'der Trend bei ersten Längen'} → Quote von ${NM(a.asset)} sinkt`});
+      } else if (!momNone && !trNone) {                        // schon teilweise drin: was fehlt bis voll zulässig
+        const need = [];
+        if (!momOk) need.push(`Momentum in der zweiten Rangliste +${pp(mMin)}`);
+        if (!trOk) need.push(`Trend für alle Längen +${pp(a.trend_min)}`);
+        out.push({t: `${NM(a.asset)} voll zulässig`, now: `${mTxt} · ${tTxt}`,
+          d: -Math.max(momOk ? 0 : Math.abs(mMin), trOk ? 0 : Math.abs(a.trend_min)), dt: `fehlt: ${need.join(' und ')}`,
+          f: `${NM(a.asset)} ist schon teilweise drin (Quote ${pct(a.w, 1)}); voll zulässig → höhere Quote. Ganz raus bei Momentum −${pp(mMax)} oder Trend −${pp(a.trend_max)}`});
+      } else {                                                 // gar nicht zulässig: was fehlt, um (zumindest teilweise) hineinzukommen
+        const need = [];
+        if (momNone) need.push(`Momentum +${pp(mMax)} (bis > 0)`);
+        if (trNone) need.push(`Trend +${pp(a.trend_max)} (SMA${P.sma_short} über den kürzesten SMA L)`);
+        out.push({t: `${NM(a.asset)} kommt in die Auswahl`, now: `${mTxt} · ${tTxt}`,
+          d: -Math.max(momNone ? Math.abs(mMax) : 0, trNone ? Math.abs(a.trend_max) : 0), dt: `fehlt: ${need.join(' und ')}`,
+          f: need.length > 1 ? 'erst wenn beide Bedingungen kippen' : `${NM(a.asset)} käme (zumindest bei einem Teil der Längen) in die Rangliste`});
+      }
+    });
+    const r0 = x.rankings[0], el = r0.rows.filter((q) => q.el > 0).sort((a, b) => b.mom - a.mom);
+    if (el.length >= 2) out.push({t: `Platz 1 ↔ 2 (${pct(P.tilt[0], 0)}/${pct(P.tilt[1], 0)}) in „${r0.months.join('/')}“`, now: `${NM(el[0].asset)} ${spct(el[0].mom, 1)} vor ${NM(el[1].asset)} ${spct(el[1].mom, 1)}`,
+      d: el[0].mom - el[1].mom, dt: `Puffer ${pp(el[0].mom - el[1].mom)} Momentum`, f: 'Tausch → die Quoten 40/60 wechseln zwischen beiden'});
+    if (el.length >= 3) out.push({t: `Platz 2 ↔ 3 in „${r0.months.join('/')}“`, now: `${NM(el[1].asset)} ${spct(el[1].mom, 1)} vor ${NM(el[2].asset)} ${spct(el[2].mom, 1)}`,
+      d: el[1].mom - el[2].mom, dt: `Puffer ${pp(el[1].mom - el[2].mom)} Momentum`, f: `${NM(el[2].asset)} verdrängt ${NM(el[1].asset)}`});
+    return {rows: out, note: 'levGTAA entscheidet nur am Monatsende – zählt dann der Stand am letzten Handelstag des Monats.'};
+  };
+  const kipp1x = (x, e) => {
+    const P = x.params, rows = x.rows, out = [], MM = (a) => a === 'CASH_USD';
+    rows.slice(0, P.N).forEach((r, k) => {
+      const filled = r.mom > 0 && r.trend_ok, cashy = MM(r.asset) ? ' (Geldmarkt-Baustein = XEON wie Cash: kein Handel)' : '';
+      if (filled) out.push({t: `Platz ${k + 1}: ${NM(r.asset)} bleibt drin`, now: `Momentum ${spct(r.mom, 1)} · Trend ${spct(r.trend, 2)}`,
+        d: Math.min(r.mom, r.trend), notrade: MM(r.asset), dt: `Puffer: Momentum ${pp(r.mom)}, Trend ${pp(r.trend, 2)}`, f: `kippt eines → Platz ${k + 1} wird Cash (XEON)${cashy}`});
+      else {
+        const need = [];
+        if (!(r.mom > 0)) need.push(`Momentum +${pp(r.mom)}`);
+        if (!r.trend_ok) need.push(`Trend +${pp(r.trend, 2)} (SMA${P.S} über SMA${P.L})`);
+        out.push({t: `Platz ${k + 1}: ${NM(r.asset)} wird gefüllt`, now: `Momentum ${spct(r.mom, 1)} · Trend ${spct(r.trend, 2)}`, notrade: MM(r.asset),
+          d: -Math.max(r.mom > 0 ? 0 : Math.abs(r.mom), r.trend_ok ? 0 : Math.abs(r.trend)), dt: `fehlt: ${need.join(' und ')}`,
+          f: `${pct(P.weights[k], 0)} ${NM(r.asset)} statt Cash (XEON)${cashy}`});
+      }
+    });
+    const fills = (r) => r.mom > 0 && r.trend_ok, xeon = (r) => MM(r.asset) || !fills(r);   // liegt (Platz) in XEON
+    if (rows.length > P.N) {
+      const a = rows[P.N - 1], b = rows[P.N];
+      out.push({t: `Platz ${P.N} ↔ ${P.N + 1}: ${NM(b.asset)} überholt ${NM(a.asset)}`, now: `Momentum ${spct(a.mom, 1)} vor ${spct(b.mom, 1)}`,
+        d: a.mom - b.mom, notrade: xeon(a) && xeon(b), dt: `Puffer ${pp(a.mom - b.mom)} Momentum`,
+        f: `${NM(b.asset)} rückt auf Platz ${P.N}${b.mom > 0 && b.trend_ok ? '' : ` – gefüllt nur mit Momentum > 0 und Trend (fehlt ${[!(b.mom > 0) && 'Momentum', !b.trend_ok && 'Trend'].filter(Boolean).join(' und ')})`}`});
+    }
+    if (rows.length >= 2) out.push({t: `Platz 1 ↔ 2: ${NM(rows[1].asset)} überholt ${NM(rows[0].asset)}`, now: `Momentum ${spct(rows[0].mom, 1)} vor ${spct(rows[1].mom, 1)}`,
+      d: rows[0].mom - rows[1].mom, notrade: xeon(rows[0]) && xeon(rows[1]), dt: `Puffer ${pp(rows[0].mom - rows[1].mom)} Momentum`, f: `Quoten ${pct(P.weights[0], 0)}/${pct(P.weights[1], 0)} tauschen`});
+    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht, egal was kippt.` : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
+  };
+  const kippTips = (x, e) => {
+    const [S, T, L] = x.rows, st = (s, t, l) => s > 0 && t > 0 ? 'MARKET' : (L && t < 0 && l > 0 ? 'IEF' : 'CASH');
+    const TX = {MARKET: 'Markt (100 % 3x S&P 500)', IEF: '3x IEF', CASH: 'Cash (XEON)'};
+    const cur = st(S.dist, T.dist, L ? L.dist : 0), out = [];
+    x.rows.forEach((q, i) => {
+      const flip = st(...x.rows.map((z, j) => (j === i ? -z.dist || -1e-9 : z.dist)).concat(L ? [] : [0]));
+      out.push({t: `${q.name} ${q.dist > 0 ? 'über' : 'unter'} SMA${q.sma}`, now: `Kurs ${spct(q.dist, 2)} zur SMA`, d: flip === cur ? Infinity : (q.dist > 0 ? q.dist : -Math.abs(q.dist)),
+        dt: `${q.dist > 0 ? 'Puffer' : 'fehlt'} ${pp(q.dist, 2)} Kursbewegung (SMA bewegt sich kaum)`,
+        f: flip === cur ? `allein ohne Wirkung (bleibt ${TX[cur]})` : `→ ${TX[flip]}`});
+    });
+    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht.` : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
+  };
+  const kippMr = (x) => {
+    const P = x.params, out = [];
+    x.baskets.forEach((b) => {
+      const lab = b.label.split(':')[0];
+      const flop = b.rows.filter((q) => q.weak1 + q.weak2 > 0.5), rest = b.rows.filter((q) => q.weak1 + q.weak2 <= 0.5);
+      flop.forEach((q) => {
+        const rb = P.R.map((R) => q.rebound[R]), g = P.G.map((G) => q.gate[G])[0];
+        const nR = rb.filter((v) => v > 0).length, conf = g > 0 ? nR : 0;
+        if (conf > 0) {
+          const near = Math.min(g, ...rb.filter((v) => v > 0));
+          out.push({t: `Korb ${lab}: ${NM(q.asset)} bleibt bestätigt`, now: `Rebound ${rb.map((v) => spct(v, 1)).join(' / ')} · Kurs/SMA${P.G[0]} ${spct(g, 1)}`, d: near,
+            dt: `Puffer ${pp(near)} (${g <= near + 1e-12 ? `Kurs über SMA${P.G[0]}` : 'kürzester Rebound'})`, f: g <= near + 1e-12 ? `Kurs unter SMA${P.G[0]} → ${NM(q.asset)} fällt raus (Korb Cash bzw. Rest)` : 'Rebound < 0 → Quote im Korb sinkt'});
+        } else {
+          const need = [];
+          if (!(g > 0)) need.push(`Kurs +${pp(g)} über SMA${P.G[0]}`);
+          if (!nR) need.push(`Rebound +${pp(Math.max(...rb))}`);
+          out.push({t: `Korb ${lab}: ${NM(q.asset)} wird bestätigt`, now: `Rebound ${rb.map((v) => spct(v, 1)).join(' / ')} · Kurs/SMA${P.G[0]} ${spct(g, 1)}`,
+            d: -Math.max(g > 0 ? 0 : Math.abs(g), nR ? 0 : Math.abs(Math.max(...rb))), dt: `fehlt: ${need.join(' und ')}`, f: `${NM(q.asset)} kommt in den Korb (statt Cash)`});
+        }
+      });
+      if (rest.length && flop.length) {
+        const top = rest.sort((a, c) => a.rank - c.rank)[0], last = flop.sort((a, c) => c.rank - a.rank)[0];
+        out.push({t: `Korb ${lab}: Flop 2 wechselt`, now: `Rangwert ${NM(top.asset)} ${spct(top.rank, 1)}, ${NM(last.asset)} ${spct(last.rank, 1)}`, d: top.rank - last.rank,
+          dt: `Puffer ${pp(top.rank - last.rank)} Rangwert (Ø SMA S/SMA L − 1)`, f: `${NM(top.asset)} käme statt ${NM(last.asset)} in die Flop 2`});
+      }
+    });
+    return {rows: out, note: 'MR-Rebound entscheidet nur am Monatsende – zählt dann der Stand am letzten Handelstag des Monats. Werte als Durchschnitt über die Varianten gerundet.'};
+  };
+  const KIPP_FN = {levgtaa: kippLev, '1xgtaa': kipp1x, levtipsregime: kippTips, mrreboundgtaa: kippMr};
+  window.sdKipp = KIPP_FN;
+  dash.draw('kipp', (el) => {
+    const key = el.dataset.key, e = (rowsOf('explain') || []).find((r) => r.key === key);
+    el.replaceChildren();
+    if (!e || !e.today) { el.hidden = true; return; }
+    el.hidden = false;
+    let res;
+    try { res = KIPP_FN[key](e.today, e); } catch (err) { console.error('kipp', key, err); el.hidden = true; return; }
+    // nach Nähe sortiert; Schalter ohne Handel (z. B. Geldmarkt-Baustein ↔ Cash, beides XEON) ans Ende, nie „knapp“
+    const rows = res.rows.filter((r) => Number.isFinite(r.d)).sort((a, b) => (a.notrade ? 1 : 0) - (b.notrade ? 1 : 0) || Math.abs(a.d) - Math.abs(b.d));
+    const quiet = res.rows.filter((r) => !Number.isFinite(r.d));
+    const h = hx('p', 'sd-note'); h.append(hx('b', '', 'Wie nah ist der nächste Wechsel?'), ` · Schluss ${deDate(e.today.date)}, nach Nähe sortiert`); el.appendChild(h);
+    const u = hx('ul', 'sd-kipp-list');
+    rows.slice(0, 5).forEach((r) => {
+      const near = Math.abs(r.d) < KNAPP && !r.notrade;
+      const li = hx('li', near ? 'knapp' : r.notrade ? 'still' : '');
+      const top = hx('div', 'sd-kipp-t'); top.append(hx('b', '', r.t));
+      if (near) top.append(' ', hx('span', 'sd-badge sd-badge-warn', 'knapp'));
+      const nb = (t) => t.replace(/ %/g, '\u00a0%');
+      li.append(top, hx('div', 'sd-kipp-d', nb(`${r.dt} · ${r.now}`)), hx('div', 'sd-kipp-f', nb(r.f + (r.notrade && !/kein Handel/.test(r.f) ? ' – kein Handel (beides XEON)' : ''))));
+      u.appendChild(li);
+    });
+    el.appendChild(u);
+    const more = [rows.length > 5 ? `${rows.length - 5} weitere Schalter weiter entfernt` : '', ...quiet.map((r) => `${r.t}: ${r.f}`), res.note].filter(Boolean);
+    el.appendChild(hx('p', 'sd-note', more.join(' · ')));
+  });
+
   const EX_FN = {levgtaa: exLev, '1xgtaa': ex1x, levtipsregime: exTips, mrreboundgtaa: exMr};
   const drawExplain = (el) => {
     const key = el.dataset.key, all = rowsOf('explain'), e = all && all.find((r) => r.key === key);
@@ -1568,6 +1734,30 @@
     });
   });
 
+
+  // Kursabgleich (price_check.json)
+  const PC_ST = {ok: ['sd-pos', 'gleich'], warn: ['sd-neg', 'Abweichung'], unreachable: ['sd-muted', 'Quelle nicht erreichbar'], na: ['sd-muted', 'keine 2. Quelle']};
+  dash.draw('pcsum', (el) => {
+    const r = rowsOf('price_check'); if (!r || !r.length) { el.textContent = ''; return; }
+    const ds = r.filter((x) => x.ticker !== 'BTC-USD').map((x) => x.date).filter(Boolean).sort(), d = ds[ds.length - 1];   // US-Schluss (Bitcoin zählt UTC-Tage)
+    el.textContent = ` · ${r.filter((x) => x.status === 'ok').length} von ${r.filter((x) => x.status !== 'na').length} gleich${d ? `, bis Schluss ${deDate(d)}` : ''}`;
+  });
+  dash.draw('pricecheck', (tb) => {
+    const rows = rowsOf('price_check');
+    tb.replaceChildren();
+    if (!rows || !rows.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 6; td.textContent = 'Abgleich folgt mit dem nächsten Lauf der Aktualisierung.'; tr.appendChild(td); tb.appendChild(tr); return; }
+    const f = (v) => ok(v) ? num(v, Number(v) >= 1000 ? 0 : 2) : '–';
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      const [cls, lab] = PC_ST[r.status] || ['', r.status];
+      const dev = r.kind === 'none' ? '–' : ok(r.maxdev) ? `${spct(r.maxdev, 2)}` : '–';
+      const st = r.status === 'warn' && r.note ? `${lab}: ${r.note}` : r.status === 'na' ? (r.stale ? 'Kurs veraltet' : 'aktuell, keine 2. Quelle') : lab;
+      const cells = [`${r.name} (${r.ticker})`, r.used, r.kind === 'ret' ? 'Tagesrendite' : f(r.yahoo), r.kind === 'ret' ? (r.source || '').replace(/^Nasdaq\.com \((\w+).*$/, '$1') : f(r.other), dev, st];
+      cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 0) td.className = 'k'; if (i >= 2 && i <= 4) td.className = 'n'; if (i === 5) td.className = r.status === 'na' && r.stale ? 'sd-neg' : cls; tr.appendChild(td); });
+      if (r.date) tr.title = `Vergleich bis Schluss ${deDate(r.date)}, ${r.days} Handelstage, Quelle ${r.source}`;
+      tb.appendChild(tr);
+    });
+  });
 
   dash.draw('wfmonths', (tb) => {
     const rows = rowsOf('wf_months');
@@ -2003,6 +2193,58 @@
           tipLine(tip, s.c, `${s.n} ${num(p.v, 0)} (${spct(p.v / 100 - 1, 0)})`);
         });
         dt.textContent = shown ? deDate(shown) + ' · seit Start des Zeitraums' : '';
+        tip.hidden = false; placeTip(el, tip, px, W);
+      })
+      .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+  });
+  // Drawdown bzw. rollierende 12-Monats-Rendite (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung
+  dash.draw('riskchart', (el) => {
+    el.replaceChildren();
+    const raw = rowsOf('risk'), m = el.dataset.metric;
+    if (!raw || !raw.length) { el.textContent = 'Verlauf folgt mit dem nächsten Lauf der Aktualisierung.'; return; }
+    const years = {'1y': 1, '3y': 3, '5y': 5}[dash.params().eqrange] || null;
+    const lastD = new Date(raw[raw.length - 1].date + 'T00:00:00Z');
+    const cut = years ? new Date(lastD.getTime() - years * 365.25 * 864e5).toISOString().slice(0, 10) : '';
+    const rows = raw.filter((r) => r.date >= cut);
+    const series = EQ.filter(([k]) => !eqOff().includes(k)).map(([k, n, ci]) => ({k, n, c: eqCol(ci),
+      pts: rows.filter((r) => ok(r[`${m}_${k}`]) && r[`${m}_${k}`] !== '').map((r) => ({date: r.date, v: Number(r[`${m}_${k}`])}))}))
+      .filter((q) => q.pts.length > 1);
+    if (!series.length) return;
+    const Hs = 220, W = Math.max(280, el.clientWidth || 600);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${Hs}`).style('display', 'block');
+    const vals = series.flatMap((q) => q.pts.map((p) => p.v));
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const y = d3.scaleLinear([lo - (hi - lo) * 0.04, m === 'dd' ? 0 : hi + (hi - lo) * 0.04], [Hs - M.b, M.t]).nice(5);
+    if (m === 'dd') y.domain([y.domain()[0], 0]);                 // Drawdown endet bei 0 % (neues Hoch)
+    const ticks = y.ticks(5), fmtT = (t) => pct(t, 0);
+    const yw = Math.max(...ticks.map((t) => textWidth(svg, fmtT(t)))) + 8;
+    const x = d3.scaleUtc([new Date(rows[0].date + 'T00:00:00Z'), lastD], [M.l, W - M.r - yw]);
+    const X = (d) => x(new Date(d + 'T00:00:00Z'));
+    const g = svg.append('g');
+    g.selectAll('line.grid').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r - yw).attr('y1', (d) => y(d)).attr('y2', (d) => y(d))
+      .attr('stroke', (d) => d === 0 ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)');
+    g.selectAll('text.yt').data(ticks).join('text').attr('x', W - M.r).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end')
+      .attr('fill', 'var(--color-fg-muted)').attr('font-size', CAP).text(fmtT);
+    const span = (lastD - new Date(rows[0].date + 'T00:00:00Z')) / 864e5;
+    const xt = x.ticks(Math.max(2, Math.floor((W - yw) / 70))).filter((d) => x(d) > 16 && x(d) < W - M.r - yw - 16);
+    g.selectAll('text.xt').data(xt).join('text').attr('x', (d) => x(d)).attr('y', Hs - 6).attr('text-anchor', 'middle')
+      .attr('fill', 'var(--color-fg-muted)').attr('font-size', CAP).text((d) => span > 800 ? d3.utcFormat('%Y')(d) : d3.utcFormat('%b %y')(d));
+    series.forEach((q) => g.append('path').datum(q.pts).attr('fill', 'none').attr('stroke', q.c)
+      .attr('stroke-width', q.k.startsWith('mix') ? 2.5 : q.k === 'acwi' ? 2 : 1.75).attr('stroke-dasharray', q.k === '3xgtaa' ? '6 3' : null)
+      .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().x((p) => X(p.date)).y((p) => y(p.v))));
+    const tip = tipBox(el);
+    const rule = g.append('line').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('visibility', 'hidden');
+    const bis = d3.bisector((p) => p.date).left;
+    svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', Hs - M.b - M.t).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const d = x.invert(px).toISOString().slice(0, 10);
+        rule.attr('visibility', 'visible').attr('x1', px).attr('x2', px).attr('y1', M.t).attr('y2', Hs - M.b);
+        tip.replaceChildren();
+        const dt = document.createElement('div'); dt.className = 'sd-tip-date'; tip.appendChild(dt);
+        let shown = null;
+        series.forEach((q) => { const p = q.pts[Math.min(q.pts.length - 1, bis(q.pts, d))]; if (!p) return; shown = shown || p.date; tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}`); });
+        dt.textContent = shown ? deDate(shown) + (m === 'dd' ? ' · Abstand zum Hoch' : ' · Rendite der letzten 12 Monate') : '';
         tip.hidden = false; placeTip(el, tip, px, W);
       })
       .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });

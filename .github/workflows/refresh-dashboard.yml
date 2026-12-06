@@ -95,3 +95,15 @@ jobs:
             echo "Push fehlgeschlagen ($i/3) - neuer Versuch in 15 s"; sleep 15
           done
           exit 1
+
+      # Totmannschalter (optional): healthchecks.io meldet sich, wenn dieser Ping ausbleibt (Lauf gar nicht gestartet,
+      # Zeitplan deaktiviert, Action hängt) oder ein Lauf fehlschlägt. Secret HC_PING_URL = Ping-URL des Checks (README).
+      - name: Lebenszeichen an healthchecks.io
+        if: always()
+        env:
+          HC_PING_URL: ${{ secrets.HC_PING_URL }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          [ -z "$HC_PING_URL" ] && echo "kein HC_PING_URL - übersprungen" && exit 0
+          URL="$HC_PING_URL"; [ "$JOB_STATUS" = "success" ] || URL="$HC_PING_URL/fail"
+          curl -fsS -m 15 --retry 3 -o /dev/null "$URL" || echo "::warning::healthchecks.io nicht erreichbar"

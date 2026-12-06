@@ -2,6 +2,8 @@
 
 Meldet je einmal, wenn
   - das simulierte Tagessignal einer Strategie die Bausteine wechselt (levTipsRegime: Markt / 3x IEF / Cash),
+  - am Tag der Monatsentscheidung (levGTAA, MR-Rebound): Vorschau mit dem Stand zum letzten Schluss und dem gehaltenen,
+  - ein wikifolio vom Bot-Soll abweicht (je weitere 3-%-Stufe, an zwei Abruftagen bestätigt),
   - ein wikifolio investierbar wird,
   - das wikifolio-Cash bald nicht mehr fuer die Gebuehren reicht (cashwatch.py, 2 Handelstage Vorlauf).
 Mit NTFY_TEST=true (Schalter beim „Run workflow“) geht zusaetzlich eine Test-Nachricht raus.
@@ -53,6 +55,87 @@ def _signal(mode, row):
     return key, txt
 
 
+TRACK_STEP = 0.03       # wikifolio vs. Bot-Soll: Hinweis bei jeder weiteren Stufe von 3 % Abweichung (relativ, nach Gebühren)
+WF_NAME = {"levgtaa": "LevGTAA", "levtipsregime": "LevTipsRegime"}
+
+
+def _load(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f) if path.endswith(".json") else list(csv.DictReader(f))
+    except Exception:
+        return default
+
+
+def tracking_alerts(out_dir, state):
+    """wikifolio weicht vom Bot-Soll ab: relativ (1 + wikifolio) / (1 + Bot-Soll nach Gebühren) - 1, wikifolio-Stand je
+    Abruftag (letzter Abruf des Tages, meist abends) gegen das Bot-Soll zum Schluss desselben bzw. letzten Handelstags. Meldet, wenn die Abweichung an den letzten 2 Abruftagen
+    dieselbe neue 3-%-Stufe erreicht (einmal je Stufe); fällt sie zurück, wird die Stufe still zurückgesetzt."""
+    track = _load(os.path.join(out_dir, "tracking.json"), [])
+    hist = _load(os.path.join(out_dir, "wikifolio_history.csv"), [])
+    out = []
+    for key, name in WF_NAME.items():
+        t = sorted((r["date"], float(r.get("bot_net") or r["bot"])) for r in track if r.get("key") == key)
+        h = {}
+        for r in hist:
+            if r.get("key") == key and r.get("perf_since_start") not in (None, ""):
+                h[r["date"]] = float(r["perf_since_start"])
+        days = sorted(h)[-2:]
+        if len(days) < 2 or not t:
+            continue
+        devs = []
+        for d in days:
+            base = [v for td, v in t if td <= d]                 # letzter Abruf des Tages meist abends, nach dem Schluss
+            if base:
+                devs.append((1 + h[d]) / (base[-1] / 100) - 1)
+        if len(devs) < 2:
+            continue
+        lvl = min(int(abs(x) / TRACK_STEP) for x in devs) if all((x > 0) == (devs[-1] > 0) for x in devs) else 0
+        k = f"trk_{key}"
+        old = int(state.get(k, 0))
+        if lvl > old:
+            de = lambda v: f"{v * 100:+.1f} %".replace(".", ",")
+            out.append((f"{name}: wikifolio weicht vom Bot-Soll ab",
+                        f"wikifolio {de(h[days[-1]])} seit Start, Bot-Soll (nach Gebühren) {de(t[-1][1] / 100 - 1)}: "
+                        f"Abweichung {de(devs[-1])} (an zwei Abruftagen über {lvl * TRACK_STEP * 100:.0f} %).\n"
+                        "Mögliche Gründe: Order nicht oder anders ausgeführt, Umschichtung verpasst, Cash/Gebühren, Kursabstand zum "
+                        "Handelszeitpunkt. Prüfen: Seite wikifolios (wikifolio vs. Bot-Soll) und Rechner."))
+        state[k] = lvl
+    return out
+
+
+def preview_alerts(out_dir, state, now=None):
+    """Monatsstrategien (levGTAA, MR-Rebound): am Tag der Monatsentscheidung (Berlin, ab 7 Uhr) eine Vorschau mit dem
+    simulierten Signal zum letzten Schluss und dem gehaltenen – damit Zeit bleibt, sich auf den Handel einzustellen."""
+    today = (now or dt.datetime.now(ZoneInfo("Europe/Berlin"))).date().isoformat()
+    strategies = {r["key"]: r for r in _load(os.path.join(out_dir, "strategies.json"), [])}
+    alloc = _load(os.path.join(out_dir, "allocations.json"), [])
+    out = []
+    for mode, skey in (("levgtaa", "levgtaa"), ("mrrebound", "mrreboundgtaa")):
+        s = strategies.get(skey) or {}
+        dec = str(s.get("nextDecision") or "")[:10]
+        k = f"pre_{mode}_{dec}"
+        f = os.path.join(out_dir, f"daily_{mode}.csv")
+        if dec != today or state.get(k) or not os.path.exists(f):
+            continue
+        row = _last(f)
+        key, txt = _signal(mode, row)
+        held = [a for a in alloc if a.get("strategy") == skey and a.get("asset") != "CASH" and float(a.get("weight") or 0) > 0.0005]
+        hkey = "|".join(sorted(a["asset"] for a in held)) or "CASH"
+        htxt = " · ".join(f"{float(a['weight']) * 100:.1f} % {NAMES.get(a['asset'], a['asset'])}".replace(".", ",") for a in held) or "100 % Cash (XEON)"
+        hrest = 1 - sum(float(a["weight"]) for a in held)
+        if held and hrest > 0.0005:
+            htxt += f" · {hrest * 100:.1f} % Cash (XEON)".replace(".", ",")
+        btc = " (Bitcoin vorläufig)" if row.get("btc_final") in ("0", 0, "False") else ""
+        out.append((f"{LABEL[mode]}: Monatsentscheidung heute",
+                    f"Heute zum US-Schluss entscheidet {LABEL[mode]} (gehandelt am nächsten Handelstag).\n"
+                    f"Stand Schluss {row['date']}{btc}: {txt}\nGehalten: {htxt}\n"
+                    f"-> {'voraussichtlich Umschichtung der Bausteine' if key != hkey else 'voraussichtlich gleiche Bausteine (Gewichte können sich ändern)'}"
+                    " – entscheidend ist der Schluss heute; die knappsten Schalter zeigt die Seite Signale."))
+        state[k] = True
+    return out
+
+
 def run(out_dir, now=None):
     path = os.path.join(out_dir, "notify_state.json")
     try:
@@ -86,6 +169,8 @@ def run(out_dir, now=None):
         if state.get(k) and state[k] != w["status"] and w["status"] == "Investierbar":
             msgs.append((f"wikifolio {w['name']} ist investierbar", f"{w['name']} ({w['symbol']}) ist jetzt investierbar.\n{w['url']}"))
         state[k] = w["status"]
+    msgs += tracking_alerts(out_dir, state)
+    msgs += preview_alerts(out_dir, state, now)
     if quiet and not first:
         if msgs:
             print(f"Nachtruhe ({h} Uhr): {len(msgs)} Hinweis(e) kommen mit dem ersten Lauf ab {QUIET[1]} Uhr")

@@ -1,0 +1,107 @@
+name: Selbsttest
+
+# Prüft jede Änderung, bevor sie auf main kommt (Pull Request), und einmal je Woche den ganzen Ablauf mit frischen Daten.
+#  1. Schnelltest (ohne Netz bis auf die Browser-Bibliothek): Skripte übersetzbar, index.html passt zu page.html/shell.html,
+#     Offline-Tests der Logik (tests/test_units.py), Datenprüfung und Browser-Test auf dem Stand im Repo.
+#  2. Gesamtlauf: refresh.py wie in der Action (ohne Push-Topic, ohne Bot-Anstoß, ohne Commit), danach Datenprüfung,
+#     Signal-Abgleich gegen Bot-Code, Bot-Status und eigene Nachrechnung (tests/verify_signals.py) und Browser-Test auf
+#     den frisch gerechneten Daten. Schlägt ein Schritt fehl, schickt GitHub eine E-Mail (bei Zeitplan und eigenen PRs).
+on:
+  pull_request:
+    paths: ["dashboard-data/**", "tests/**", "index.html", ".github/workflows/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 0"          # sonntags 09:17 UTC (Bots und Märkte ruhen; Daten vom Freitag)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PY_PKGS: "pandas>=2.2,<4 numpy>=1.26,<3 pandas_market_calendars>=4.4,<6 yahooquery"
+  PLAYWRIGHT: "playwright@1.49.1"
+
+jobs:
+  schnelltest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Abhaengigkeiten
+        run: |
+          pip install $PY_PKGS || (sleep 30 && pip install $PY_PKGS)
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" "$PLAYWRIGHT" && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Skripte uebersetzbar
+        run: python3 -m py_compile dashboard-data/*.py tests/*.py
+      - name: index.html passt zu page.html und shell.html
+        run: |
+          python3 dashboard-data/build_page.py
+          git diff --exit-code index.html || { echo "::error::index.html ist nicht aus dashboard-data/page.html gebaut – python3 dashboard-data/build_page.py ausführen und committen"; exit 1; }
+      - name: Offline-Tests
+        run: python3 -m unittest discover -s tests -v
+        env:
+          NTFY_TOPIC: ""
+      - name: Datenpruefung (Stand im Repo)
+        run: python3 tests/check_data.py
+      - name: Browser-Test (Stand im Repo)
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/smoke.js
+
+  gesamtlauf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Abhaengigkeiten
+        run: |
+          pip install $PY_PKGS || (sleep 30 && pip install $PY_PKGS)
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" "$PLAYWRIGHT" && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Daten neu berechnen (wie die Action, ohne Push und Commit)
+        env:
+          NTFY_TOPIC: ""                  # Selbsttest sendet nie eine Nachricht
+          NTFY_SERVER: ""
+          RETRY_WAIT: "60"
+        run: python3 dashboard-data/refresh.py "$RUNNER_TEMP/work"
+      - name: Seite bauen
+        run: python3 dashboard-data/build_page.py
+      - name: Datenstatus auswerten
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          h = json.load(open("data/health.json", encoding="utf-8"))
+          rows = [r for r in h if r.get("kind") != "run"]
+          crit = {"daily_levgtaa", "daily_mrrebound", "daily_1xgtaa", "daily_levtips", "perf"}
+          bad = []
+          lines = ["| Quelle | Status | Grund |", "|---|---|---|"]
+          for r in rows:
+              lines.append(f"| {r.get('name')} | {r.get('status')} | {(r.get('detail') or '').replace('|', '/')[:160]} |")
+              if r.get("status") in ("fallback", "error"):
+                  (bad if r.get("id") in crit else []).append(r.get("id"))
+                  print(f"::warning::{r.get('name')}: {r.get('status')} – {r.get('detail')}")
+              if r.get("id") == "pricecheck" and "nicht erreichbar" in (r.get("detail") or ""):
+                  print(f"::warning::Kursabgleich: zweite Quelle von GitHub aus nicht erreichbar – {r.get('detail')}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# Datenstatus nach dem Gesamtlauf\n\n" + "\n".join(lines) + "\n\n")
+          if bad:
+              raise SystemExit(f"Rechnung ausgefallen: {bad}")
+          EOF
+      - name: Datenpruefung (frisch gerechnet)
+        run: python3 tests/check_data.py
+      - name: Signal-Abgleich (Bot-Code, Bot-Status, eigene Nachrechnung)
+        run: python3 tests/verify_signals.py "$RUNNER_TEMP/work"
+      - name: Browser-Test (frisch gerechnet)
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/smoke.js

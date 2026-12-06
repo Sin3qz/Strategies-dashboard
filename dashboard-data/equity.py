@@ -487,6 +487,22 @@ def run(work, out_dir, grid_start="2009-01-01"):
     eq = eq[keep].round(3)
     eq.index.name = "date"
     eq.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "equity.csv"), index=False)
+    # Risiko-Verlauf aus den Tageswerten: Drawdown (Abstand zum bisherigen Hoch) und rollierende 12-Monats-Rendite
+    # (252 Handelstage), gleich ausgeduennt wie equity.csv; die Seite zeichnet daraus Unterwasser- und 12-M-Chart
+    # (Wochenzeilen: tiefster Drawdown der Woche, damit das Tief wie in den Kennzahlen sichtbar bleibt; 12 Monate wie „1 J“
+    # = Kalenderjahr zurück, letzter Schluss davor)
+    risk, cut = {}, eq.index[-1] - pd.Timedelta(days=400)
+    for k, s in series.items():
+        s = s.dropna()
+        dd = s / s.cummax() - 1
+        dd = dd.where(dd.index >= cut, dd.rolling(5, min_periods=1).min())
+        base = s.reindex(s.index - pd.Timedelta(days=365), method="ffill").values
+        r12 = pd.Series(s.values / base - 1, index=s.index).where(s.index - pd.Timedelta(days=365) >= s.index[0])
+        risk[f"dd_{k}"] = dd.reindex(eq.index)
+        risk[f"r12_{k}"] = r12.reindex(eq.index)
+    rk = pd.DataFrame(risk, index=eq.index).round(4)
+    rk.index.name = "date"
+    rk.reset_index().assign(date=lambda x: x["date"].dt.strftime("%Y-%m-%d")).to_csv(os.path.join(out_dir, "risk.csv"), index=False)
     # Korrelation der Tagesrenditen
     base = ["levgtaa", "levtips", "1xgtaa", "mrrebound"] + [k for k in ("3xgtaa", "acwi") if k in series]
     # je Paar ueber den gemeinsamen Zeitraum beider Strategien (nicht nur ab dem Start der juengsten von allen)
