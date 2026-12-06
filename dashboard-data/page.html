@@ -38,6 +38,15 @@
   .sd-chart.sm { min-height: 180px; }
   .sd-chart.lg { min-height: 300px; }
   .sd-h-gap { margin-top: var(--cds-gap-md); }
+  .sd-rt { margin-top: var(--cds-gap-xs); }
+  .sd .sd-rt td, .sd .sd-rt th { white-space: normal; }
+  .sd .sd-rt td.n, .sd .sd-rt th.n { white-space: nowrap; }
+  .sd-rt-name { font-weight: 600; }
+  .sd .sd-rt td, .sd .sd-rt th { padding: 5px 4px; }
+  .sd-nw, .sd-rt-two div { white-space: nowrap; }
+  .sd-rt-muted { color: var(--color-fg-muted); }
+  .sd-rt-name .sd-sw { margin-right: 2px; }
+  .sd-rt-sub { display: block; color: var(--color-fg-muted); font-size: 0.92em; }
   .sd-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
   .sd-tip-date { color: var(--cds-text-secondary); margin-bottom: 2px; }
   .sd-tip-row { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
@@ -657,11 +666,21 @@
       <div class="sd-legend" data-draw="eqlegend" data-source="equity"></div>
     </div>
     <div class="sd-card" id="risk-card">
-      <h3>Drawdown (Abstand zum bisherigen Hoch)</h3>
+      <h3>Drawdown: Abstand zum eigenen Höchststand</h3>
+      <p class="sd-kind">Jede Strategie wird an ihrem <b>eigenen</b> bisher höchsten Stand gemessen (seit Beginn der Kurve). 0 % = neues Hoch,
+        −30 % = 30 % unter dem eigenen Hoch. Die Hochs liegen je Strategie an verschiedenen Tagen; die Punkte auf der 0-%-Linie
+        markieren das jeweils letzte Hoch.</p>
       <div class="sd-chart" data-draw="riskchart" data-metric="dd" data-source="risk"></div>
-      <h3 class="sd-h-gap">Rollierende 12-Monats-Rendite</h3>
+      <div class="sd-tw sd-rt" data-draw="risktable" data-metric="dd" data-source="risk"></div>
+      <h3 class="sd-h-gap">12-Monats-Rendite im Zeitverlauf</h3>
+      <p class="sd-kind" data-draw="r12intro" data-source="risk"></p>
       <div class="sd-chart" data-draw="riskchart" data-metric="r12" data-source="risk"></div>
-      <p class="sd-note">Gleiche Auswahl und gleicher Zeitraum wie die Wertentwicklung oben (Strategien dort an- und abwählen). Drawdown = Verlust seit dem bisher höchsten Stand (seit Beginn der Kurve, nicht erst im gewählten Zeitraum), 0 % = neues Hoch; vor den letzten 400 Tagen je Woche der tiefste Wert, sodass jedes Tief aus „Max-DD“ in den Kennzahlen sichtbar bleibt. 12-Monats-Rendite = Wertentwicklung über das jeweils letzte Jahr; beginnt ein Jahr nach dem Start der Kurven.</p>
+      <div class="sd-tw sd-rt" data-draw="risktable" data-metric="r12" data-source="risk"></div>
+      <p class="sd-note">Gleiche Auswahl und gleicher Zeitraum wie die Wertentwicklung oben (Strategien dort an- und abwählen). Antippen oder
+        mit der Maus darüberfahren zeigt die Werte des Tages; waagerecht wischen verschiebt den Tag, Tippen außerhalb schließt die Anzeige.
+        Vor den letzten 400 Tagen steht je Woche ein Wert (Drawdown: der tiefste Tag der Woche, so bleibt jedes Tief aus „Max-DD“ sichtbar;
+        angezeigt als „Woche bis Freitag“). „Im Plus“ = Anteil der Wochen, in denen die 12 Monate davor mit Gewinn endeten. Die 12-Monats-Rendite
+        beginnt ein Jahr nach dem Start der Kurven.</p>
     </div>
     <div class="sd-card" id="stats-card">
       <h3>Kennzahlen</h3>
@@ -1952,6 +1971,17 @@
     tip.style.left = Math.max(0, Math.min(bw - tw, tx + 12 + tw > bw ? tx - tw - 12 : tx + 12)) + 'px';
     tip.style.top = '8px';
   };
+  // Tooltip-Bedienung aller Charts: Maus = Hover. Finger = Tippen oder waagerecht wischen; der Tooltip bleibt stehen, bis man
+  // außerhalb des Charts tippt (senkrecht wischen scrollt die Seite wie gewohnt). Vorher schloss ihn das Abheben des Fingers.
+  const tipOn = (sel, el, move, hide) => {
+    el._sdTipHide = hide;
+    return sel.style('touch-action', 'pan-y').style('cursor', 'crosshair')
+      .on('pointerdown pointermove', move)
+      .on('pointerleave', (ev) => { if (ev.pointerType === 'mouse') hide(); });
+  };
+  document.addEventListener('pointerdown', (ev) => document.querySelectorAll('.sd-chart').forEach((c) => {
+    if (c._sdTipHide && !c.contains(ev.target)) c._sdTipHide();
+  }), true);
 
   dash.draw('legend', (el) => {
     el.replaceChildren();
@@ -1984,7 +2014,7 @@
     const tip = tipBox(el);
     const rule = g.append('line').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('visibility', 'hidden');
     svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', H - M.b - M.t).attr('fill', 'transparent')
-      .on('pointermove', (ev) => {
+      .call(tipOn, el, (ev) => {
         const [px] = d3.pointer(ev);
         const r = rows[Math.min(rows.length - 1, Math.max(0, Math.floor((px - M.l) / x.step())))];
         const cx = x(r.date) + x.bandwidth() / 2;
@@ -1994,8 +2024,7 @@
         keys.forEach((k) => { if (r[k] > 0.0005) tipLine(tip, colorOf(k), `${opts.lev && opts.lev[k] ? opts.lev[k] + 'x ' : ''}${NAMES[k] || k} ${pct(r[k], 1)}`); });
         if (opts.foot) { const f = opts.foot(r); if (f) tipLine(tip, null, f); }
         tip.hidden = false; placeTip(el, tip, cx, W);
-      })
-      .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+      }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   };
 
   dash.draw('stack', (el) => {
@@ -2042,7 +2071,7 @@
     const rule = g.append('line').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('visibility', 'hidden');
     const name = {MARKET: 'Markt', IEF: '3x IEF', CASH: 'Cash (XEON)'};
     svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', H - M.b - M.t).attr('fill', 'transparent')
-      .on('pointermove', (ev) => {
+      .call(tipOn, el, (ev) => {
         const [px] = d3.pointer(ev);
         const r = rows[Math.min(rows.length - 1, Math.max(0, Math.floor((px - M.l) / x.step())))];
         rule.attr('visibility', 'visible').attr('x1', cx(r)).attr('x2', cx(r)).attr('y1', M.t).attr('y2', H - M.b);
@@ -2053,8 +2082,7 @@
         if (r.tlt != null) tipLine(tip, dash.colors[2], `TLT ${spct(r.tlt, 1)} zur SMA200`);
         tipLine(tip, null, `Simuliert: ${name[r.st]} · Bot hielt: ${name[r.held] || r.held}`);
         tip.hidden = false; placeTip(el, tip, cx(r), W);
-      })
-      .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+      }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
 
   const cwRow = (el) => (rowsOf('cash_watch') || []).find((r) => r.key === el.dataset.key);
@@ -2123,7 +2151,7 @@
       .attr('text-anchor', (d, i) => i === 0 ? 'start' : 'end').attr('fill', 'var(--color-fg-muted)').attr('font-size', CAP).text((d) => deDate(d));
     const tip = tipBox(el);
     svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', Hs - M.b - M.t).attr('fill', 'transparent')
-      .on('pointermove', (ev) => {
+      .call(tipOn, el, (ev) => {
         const [px] = d3.pointer(ev);
         const d = dates.reduce((b, c) => Math.abs(X(c) - px) < Math.abs(X(b) - px) ? c : b, dates[0]);
         tip.replaceChildren();
@@ -2134,8 +2162,7 @@
           if (p) tipLine(tip, dash.colors[i], `${nm} wikifolio ${num(p.v, 2)}`);
         });
         tip.hidden = false; placeTip(el, tip, X(d), W);
-      })
-      .on('pointerleave', () => { tip.hidden = true; });
+      }, () => { tip.hidden = true; });
   });
 
   // Equity-Kurven (log), Zeitraum und Auswahl per Filter
@@ -2198,7 +2225,7 @@
     const rule = g.append('line').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('visibility', 'hidden');
     const bis = d3.bisector((p) => p.date).left;
     svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', Hs - M.b - M.t).attr('fill', 'transparent')
-      .on('pointermove', (ev) => {
+      .call(tipOn, el, (ev) => {
         const [px] = d3.pointer(ev);
         const d = x.invert(px).toISOString().slice(0, 10);
         rule.attr('visibility', 'visible').attr('x1', px).attr('x2', px).attr('y1', M.t).attr('y2', Hs - M.b);
@@ -2212,22 +2239,36 @@
         });
         dt.textContent = shown ? deDate(shown) + ' · seit Start des Zeitraums' : '';
         tip.hidden = false; placeTip(el, tip, px, W);
-      })
-      .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+      }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
   });
-  // Drawdown bzw. rollierende 12-Monats-Rendite (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung
-  dash.draw('riskchart', (el) => {
-    el.replaceChildren();
-    const raw = rowsOf('risk'), m = el.dataset.metric;
-    if (!raw || !raw.length) { el.textContent = 'Verlauf folgt mit dem nächsten Lauf der Aktualisierung.'; return; }
+  // Drawdown und 12-Monats-Rendite (risk.csv), Auswahl und Zeitraum wie die Wertentwicklung.
+  //   dd_<k>  Abstand zum EIGENEN bisher höchsten Stand der Strategie (seit Beginn der Kurve; 0 % = neues Hoch)
+  //   hd_<k>  Tage seit diesem Hoch -> Datum des Hochs = Zeilendatum − hd (je Strategie verschieden)
+  //   r12_<k> Rendite der 12 Monate bis zum Zeilendatum (Zeilendatum − 365 Tage bis Zeilendatum)
+  const dayMs = 864e5;
+  const minusDays = (d, n) => new Date(new Date(d + 'T00:00:00Z').getTime() - n * dayMs).toISOString().slice(0, 10);
+  const riskData = (m) => {
+    const raw = rowsOf('risk');
+    if (!raw || !raw.length) return null;
     const years = {'1y': 1, '3y': 3, '5y': 5}[dash.params().eqrange] || null;
     const lastD = new Date(raw[raw.length - 1].date + 'T00:00:00Z');
-    const cut = years ? new Date(lastD.getTime() - years * 365.25 * 864e5).toISOString().slice(0, 10) : '';
+    const cut = years ? new Date(lastD.getTime() - years * 365.25 * dayMs).toISOString().slice(0, 10) : '';
     const rows = raw.filter((r) => r.date >= cut);
+    const val = (r, k) => (ok(r[`${m}_${k}`]) && r[`${m}_${k}`] !== '' ? Number(r[`${m}_${k}`]) : null);
     const series = EQ.filter(([k]) => !eqOff().includes(k)).map(([k, n, ci]) => ({k, n, c: eqCol(ci),
-      pts: rows.filter((r) => ok(r[`${m}_${k}`]) && r[`${m}_${k}`] !== '').map((r) => ({date: r.date, v: Number(r[`${m}_${k}`])}))}))
+      pts: rows.filter((r) => val(r, k) != null).map((r) => ({date: r.date, v: val(r, k),
+        hd: ok(r[`hd_${k}`]) && r[`hd_${k}`] !== '' ? Number(r[`hd_${k}`]) : null}))}))
       .filter((q) => q.pts.length > 1);
-    if (!series.length) return;
+    const daily = new Date(lastD.getTime() - 400 * dayMs).toISOString().slice(0, 10);   // davor ein Wert je Woche
+    return {rows, series, lastD, first: rows.length ? rows[0].date : null, daily};
+  };
+  const peakOf = (p) => (p.hd == null ? null : minusDays(p.date, p.hd));      // Datum des letzten Hochs zu diesem Punkt
+  dash.draw('riskchart', (el) => {
+    el.replaceChildren();
+    const m = el.dataset.metric, R = riskData(m);
+    if (!R) { el.textContent = 'Verlauf folgt mit dem nächsten Lauf der Aktualisierung.'; return; }
+    const {rows, series, lastD} = R;
+    if (!series.length) { el.textContent = 'Keine Strategie ausgewählt (oben in der Wertentwicklung an- und abwählen).'; return; }
     const Hs = 220, W = Math.max(280, el.clientWidth || 600);
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${Hs}`).style('display', 'block');
     const vals = series.flatMap((q) => q.pts.map((p) => p.v));
@@ -2237,36 +2278,108 @@
     const ticks = y.ticks(5), fmtT = (t) => pct(t, 0);
     // gleiche Achsenbreite in beiden Charts, damit die Zeitachsen bündig untereinander stehen
     const yw = Math.max(textWidth(svg, '−100 %'), ...ticks.map((t) => textWidth(svg, fmtT(t)))) + 8;
-    const x = d3.scaleUtc([new Date(rows[0].date + 'T00:00:00Z'), lastD], [M.l, W - M.r - yw]);
+    const x0 = new Date(rows[0].date + 'T00:00:00Z');
+    const x = d3.scaleUtc([x0, lastD], [M.l, W - M.r - yw]);
     const X = (d) => x(new Date(d + 'T00:00:00Z'));
     const g = svg.append('g');
+    if (m === 'r12') {                                             // Gewinn- und Verlustzone dezent hinterlegen
+      g.append('rect').attr('x', M.l).attr('width', W - M.r - yw - M.l).attr('y', y(y.domain()[1])).attr('height', Math.max(0, y(0) - y(y.domain()[1])))
+        .attr('fill', 'var(--color-fg)').attr('opacity', 0.025);
+    }
     g.selectAll('line.grid').data(ticks).join('line').attr('x1', M.l).attr('x2', W - M.r - yw).attr('y1', (d) => y(d)).attr('y2', (d) => y(d))
       .attr('stroke', (d) => d === 0 ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)');
     g.selectAll('text.yt').data(ticks).join('text').attr('x', W - M.r).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end')
       .attr('fill', 'var(--color-fg-muted)').attr('font-size', CAP).text(fmtT);
-    const span = (lastD - new Date(rows[0].date + 'T00:00:00Z')) / 864e5;
+    const span = (lastD - x0) / dayMs;
     const xt = x.ticks(Math.max(2, Math.floor((W - yw) / 70))).filter((d) => x(d) > 16 && x(d) < W - M.r - yw - 16);
     g.selectAll('text.xt').data(xt).join('text').attr('x', (d) => x(d)).attr('y', Hs - 6).attr('text-anchor', 'middle')
       .attr('fill', 'var(--color-fg-muted)').attr('font-size', CAP).text((d) => span > 800 ? d3.utcFormat('%Y')(d) : d3.utcFormat('%b %y')(d));
     series.forEach((q) => g.append('path').datum(q.pts).attr('fill', 'none').attr('stroke', q.c)
       .attr('stroke-width', q.k.startsWith('mix') ? 2.5 : q.k === 'acwi' ? 2 : 1.75).attr('stroke-dasharray', q.k === '3xgtaa' ? '6 3' : null)
       .attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().x((p) => X(p.date)).y((p) => y(p.v))));
+    if (m === 'dd') {                                              // letztes Hoch je Strategie als Punkt auf der 0-%-Linie
+      series.forEach((q) => {
+        const pk = peakOf(q.pts[q.pts.length - 1]);
+        if (pk && pk >= rows[0].date) g.append('circle').attr('class', 'sd-peak').attr('cx', X(pk)).attr('cy', y(0)).attr('r', 3.5)
+          .attr('fill', q.c).attr('stroke', 'var(--color-panel)').attr('stroke-width', 1.5);
+      });
+    }
     const tip = tipBox(el);
     const rule = g.append('line').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('visibility', 'hidden');
     const bis = d3.bisector((p) => p.date).left;
     svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.r - yw - M.l).attr('height', Hs - M.b - M.t).attr('fill', 'transparent')
-      .on('pointermove', (ev) => {
+      .call(tipOn, el, (ev) => {
         const [px] = d3.pointer(ev);
         const d = x.invert(px).toISOString().slice(0, 10);
         rule.attr('visibility', 'visible').attr('x1', px).attr('x2', px).attr('y1', M.t).attr('y2', Hs - M.b);
+        const at = series.map((q) => {
+          const i = Math.min(q.pts.length - 1, bis(q.pts, d)), p = q.pts[i];
+          return p && Math.abs(new Date(p.date) - new Date(d)) < 10 * dayMs ? {q, p} : null;   // kein Wert weit weg vom Finger
+        }).filter(Boolean).sort((a, b) => b.p.v - a.p.v);
         tip.replaceChildren();
-        const dt = document.createElement('div'); dt.className = 'sd-tip-date'; tip.appendChild(dt);
-        let shown = null;
-        series.forEach((q) => { const p = q.pts[Math.min(q.pts.length - 1, bis(q.pts, d))]; if (!p) return; shown = shown || p.date; tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}`); });
-        dt.textContent = shown ? deDate(shown) + (m === 'dd' ? ' · Abstand zum Hoch' : ' · Rendite der letzten 12 Monate') : '';
+        if (!at.length) { tip.hidden = true; return; }
+        const shown = at.map((a) => a.p.date).sort().pop();
+        const dt = document.createElement('div'); dt.className = 'sd-tip-date';
+        dt.textContent = m === 'dd' ? `${shown < R.daily ? 'Woche bis ' : ''}${deDate(shown)} · Abstand zum eigenen Hoch`
+          : `${deDate(minusDays(shown, 365))} → ${deDate(shown)} · Rendite dieser 12 Monate`;
+        tip.appendChild(dt);
+        at.forEach(({q, p}) => {
+          if (m === 'dd') {
+            const pk = peakOf(p);
+            tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}` + (p.hd === 0 ? ' · neues Hoch' : pk ? ` · Hoch ${deDate(pk)}` : ''));
+          } else tipLine(tip, q.c, `${q.n} ${spct(p.v, 1)}`);
+        });
         tip.hidden = false; placeTip(el, tip, px, W);
-      })
-      .on('pointerleave', () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+      }, () => { tip.hidden = true; rule.attr('visibility', 'hidden'); });
+  });
+  // Erklärung über dem 12-M-Chart mit dem aktuellen Beispiel (erste gewählte Strategie)
+  dash.draw('r12intro', (el) => {
+    const R = riskData('r12');
+    const q = R && R.series[0], p = q && q.pts[q.pts.length - 1];
+    el.textContent = 'Jeder Punkt zeigt, wie viel die Strategie in den 12 Monaten bis zu diesem Tag gewonnen oder verloren hat '
+      + '(über 0 % = Gewinn, unter 0 % = Verlust). So sieht man, wie gleichmäßig sie verdient: Liegt die Linie fast immer über 0 %, '
+      + 'gab es kaum ein verlorenes Jahr, egal wann man eingestiegen ist.'
+      + (p ? ` Beispiel: Der letzte Punkt von ${q.n} ist die Entwicklung vom ${deDate(minusDays(p.date, 365))} bis ${deDate(p.date)}: ${spct(p.v, 1)}.` : '');
+  });
+  // Tabellen unter den Charts: je gewählter Strategie, im gewählten Zeitraum
+  dash.draw('risktable', (el) => {
+    el.replaceChildren();
+    const m = el.dataset.metric, R = riskData(m);
+    if (!R || !R.series.length) return;
+    const t = document.createElement('table'), head = t.createTHead().insertRow(), body = t.createTBody();
+    const cols = m === 'dd'
+      ? [['Strategie', ''], ['jetzt', 'n'], ['letztes Hoch', ''], ['tiefster Stand', '']]
+      : [['Strategie', ''], ['jetzt', 'n'], ['schlechteste · beste', ''], ['im Plus', 'n']];
+    cols.forEach(([h, c]) => { const th = document.createElement('th'); th.textContent = h; if (c) th.className = c; head.appendChild(th); });
+    const sub = (main, small) => { const f = document.createDocumentFragment(); f.append(main);
+      if (small) { const s = document.createElement('span'); s.className = 'sd-rt-sub'; s.textContent = small; f.append(s); } return f; };
+    R.series.forEach((q) => {
+      const tr = body.insertRow(), last = q.pts[q.pts.length - 1];
+      const name = tr.insertCell(), [w0, ...wr] = q.n.split(' '), first = document.createElement('span');
+      name.className = 'sd-rt-name'; first.className = 'sd-nw'; first.append(swatch(q.c), ' ' + w0);  // Farbe bleibt beim Namen
+      name.append(first, wr.length ? ' ' + wr.join(' ') : '');
+      const now = tr.insertCell(); now.className = 'n'; now.textContent = spct(last.v, 1);
+      if (m === 'dd') {
+        const pk = peakOf(last), low = q.pts.reduce((a, b) => (b.v < a.v ? b : a));
+        tr.insertCell().append(last.hd === 0 ? sub('neues Hoch', deDate(last.date)) : sub(pk ? deDate(pk) : '–', pk ? `vor ${num(last.hd, 0)} Tagen` : ''));
+        tr.insertCell().append(low.v === 0 ? sub('0 %', 'nie unter dem Hoch')
+          : sub(spct(low.v, 1), (low.date < R.daily ? 'Woche bis ' : '') + deDate(low.date)));
+      } else {
+        const lo = q.pts.reduce((a, b) => (b.v < a.v ? b : a)), hi = q.pts.reduce((a, b) => (b.v > a.v ? b : a));
+        const wk = q.pts.filter((p) => new Date(p.date + 'T00:00:00Z').getUTCDay() === 5);   // je Woche ein Wert (Freitag)
+        const my = (d) => `${d.slice(5, 7)}/${d.slice(2, 4)}`;           // Ende des 12-Monats-Zeitraums (MM/JJ)
+        const c3 = tr.insertCell();
+        c3.className = 'sd-rt-two';
+        [[lo, 'schlechteste'], [hi, 'beste']].forEach(([p, lab]) => {
+          const d = document.createElement('div'), s = document.createElement('span');
+          s.className = 'sd-rt-muted'; s.textContent = ` bis ${my(p.date)}`; d.title = `${lab} 12 Monate: ${deDate(minusDays(p.date, 365))} bis ${deDate(p.date)}`;
+          d.append(spct(p.v, 0), s); c3.appendChild(d);
+        });
+        const share = wk.length ? wk.filter((p) => p.v > 0).length / wk.length : null;
+        const c = tr.insertCell(); c.className = 'n'; c.textContent = share == null ? '–' : pct(share, 0);
+      }
+    });
+    el.appendChild(t);
   });
 })();
 </script>
