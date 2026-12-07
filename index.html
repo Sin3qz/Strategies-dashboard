@@ -1360,6 +1360,32 @@
     else if (late === 'warn') { lvl = 'warn'; text = `Lauf verzögert: letzter ${hm(built)}, GitHub startet geplante Läufe teils später`; }
     else if (warn.length) { lvl = 'warn'; text = `Aktuell, ${warn.length === 1 ? '1 Hinweis' : warn.length + ' Hinweise'}: ${warn[0].name}`; }
     else text = `Alle Daten aktuell · Lauf ${hm(built)}`;
+    // Handlungsbedarf aus den Daten selbst (stehen sonst nur in den Karten): Bot-Warnung, wikifolio weicht vom Bot-Soll ab
+    // bzw. Handel fällig, Cash knapp – die Daten sind dann aktuell, aber nicht „alles in Ordnung“
+    const todo = [], WFN = {levgtaa: 'LevGTAA', levtipsregime: 'LevTipsRegime'};
+    (rowsOf('strategies') || []).forEach((r) => {             // zusätzlich zur Server-Prüfung: Bot verspätet/veraltet direkt aus den Bot-Daten
+      const n = tdBehind(r.asOf);
+      if (r.needsRetry) todo.push(['warn', `Bot ${NAMES_S[r.key] || r.key}: Daten evtl. verspätet`]);
+      // 1 Handelstag zurück ist nachts bis zum Bot-Lauf (05:17 UTC, Wiederholung 06:47) planmäßig – erst ab 08 UTC melden
+      else if (n >= 2 || (n === 1 && now.getUTCHours() >= 8)) todo.push(['warn', `Bot ${NAMES_S[r.key] || r.key}: ${n} Handelstag${n > 1 ? 'e' : ''} alt`]);
+    });
+    const pcw = (rowsOf('price_check') || []).filter((x) => x.status === 'warn');
+    if (pcw.length) todo.push(['warn', `Kursabgleich: ${pcw.map((x) => x.name || x.ticker).join(', ')} weicht ab`]);
+    (rowsOf('strategies') || []).forEach((r) => { const w = Array.isArray(r.warnings) ? r.warnings.join(' · ') : String(r.warnings || '').trim(); if (w) todo.push(['warn', `Bot ${NAMES_S[r.key] || r.key}: ${w.length > 90 ? w.slice(0, 88) + ' …' : w}`]); });
+    (rowsOf('execution') || []).forEach((r) => {
+      if (r.status === 'open') todo.push(['warn', `${r.name || WFN[r.key]}: weicht vom Bot-Soll ab`]);
+      else if (r.status === 'pending') todo.push(['warn', `${r.name || WFN[r.key]}: Bot-Handel fällig`]);
+    });
+    (rowsOf('cash_watch') || []).forEach((r) => {
+      if (r.level === 'neg') todo.push(['bad', `${r.name || WFN[r.key]}: Cash im Minus`]);
+      else if (r.level === 'warn') todo.push(['warn', `${r.name || WFN[r.key]}: Cash reicht nicht mehr lange`]);
+    });
+    if (todo.length) {
+      const t = todo.map((x) => x[1]).join(' · ');
+      if (lvl === 'ok') { text = `Daten aktuell · bitte prüfen: ${t}`; lvl = 'warn'; } else text += ` · ${t}`;
+      if (todo.some((x) => x[0] === 'bad')) lvl = 'bad';
+    }
+    if (!hh && !built && cl.failed && cl.failed.length) { lvl = 'bad'; text = 'Daten konnten nicht geladen werden'; }   // nichts geladen, auch kein gespeicherter Stand
     if (cl.failed && cl.failed.length) { lvl = lvl === 'bad' ? 'bad' : 'warn'; text += ` · ${cl.failed.length} Datei(en) im Browser nicht geladen`; }
     else if (cl.cached && cl.cached.length) { lvl = lvl === 'bad' ? 'bad' : 'warn'; text += ' · offline: zuletzt gespeicherter Stand'; }
     return {hh, built, age, next, late, src, lvl, text, cl, live};
