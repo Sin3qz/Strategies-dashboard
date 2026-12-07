@@ -138,8 +138,17 @@ def load_prices(grid):
         r = s.pct_change()
         bad = r.abs() > 0.6                                    # Datenfehler (z. B. Pence/Dollar-Verwechslung)
         if bad.any():
-            issues.append(f"{t}: {int(bad.sum())} unplausible Tagesbewegungen > 60 % ignoriert")
-            r = r.mask(bad, 0.0)
+            # an diesen Tagen die Tagesrendite der Basis x Hebel einsetzen (z. B. 3USL.L 26.-28.06.2017: 22,9 -> 458 -> 447
+            # -> 22,9; mit 0 % ginge der echte Tag 28.06. mit S&P +0,9 % x 3 verloren), ohne Basis 0 %
+            fill = 0.0
+            if k in SPIKE_BASE and SPIKE_BASE[k][0] in out:
+                b, lev = out[SPIKE_BASE[k][0]], SPIKE_BASE[k][1]
+                rb = b.reindex(b.index.union(s.index)).ffill().reindex(s.index).pct_change().fillna(0.0)
+                u = fx["USD"].reindex(fx["USD"].index.union(s.index)).ffill().reindex(s.index)   # Basis in USD -> EUR
+                fill = ((1 + lev * rb) * (u.shift(1) / u) - 1).fillna(lev * rb)
+            issues.append(f"{t}: {int(bad.sum())} unplausible Tagesbewegungen > 60 % durch {'Basis x Hebel' if k in SPIKE_BASE else '0 %'} ersetzt "
+                          f"({', '.join(d.strftime('%d.%m.%Y') for d in r.index[bad])})")
+            r = r.mask(bad, fill)
             s = s.iloc[0] * (1 + r.fillna(0)).cumprod()
         if k in CLEAN_FROM:
             try:
