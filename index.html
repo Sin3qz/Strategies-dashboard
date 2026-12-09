@@ -1356,7 +1356,13 @@
       text: `Momentaufnahme vom ${hm(built)} – die aktuelle Seite ist sin3qz.github.io/Strategies-dashboard`, cl: {}};
     if (!hh && !built) { lvl = 'warn'; text = 'Datenstatus noch nicht verfügbar'; }
     else if (late === 'bad') { lvl = 'bad'; text = `Aktualisierung überfällig: letzter Lauf ${hm(built)} (vor ${num(age, 1)} h)`; }
-    else if (bad.length) { lvl = bad.some((x) => x.status === 'error') ? 'bad' : 'warn'; text = `${bad.length === 1 ? bad[0].name : bad.length + ' Quellen'}: letzter Stand angezeigt – neuer Versuch ${hm(next)}`; }
+    else if (bad.length) {
+      lvl = bad.some((x) => x.status === 'error') ? 'bad' : 'warn';
+      // Quelle pausiert (z. B. wikifolio.com sperrt Abrufe): deren eigene Uhrzeit für den nächsten Versuch nennen
+      const ab = bad.map((x) => (String(x.detail || '').match(/nächster Abruf ab (\d{1,2}:\d{2})/) || [])[1]);
+      const when = ab.every(Boolean) && new Set(ab).size === 1 ? `nächster Abruf ab ${ab[0]} Uhr` : `neuer Versuch ${hm(next)}`;
+      text = `${bad.length === 1 ? bad[0].name : bad.length + ' Quellen'}: letzter Stand angezeigt – ${when}`;
+    }
     else if (late === 'warn') { lvl = 'warn'; text = `Lauf verzögert: letzter ${hm(built)}, GitHub startet geplante Läufe teils später`; }
     else if (warn.length) { lvl = 'warn'; text = `Aktuell, ${warn.length === 1 ? '1 Hinweis' : warn.length + ' Hinweise'}: ${warn[0].name}`; }
     else text = `Alle Daten aktuell · Lauf ${hm(built)}`;
