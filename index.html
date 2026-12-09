@@ -386,7 +386,7 @@
       <div class="sd-card" id="ov-levgtaa">
         <div class="sd-chead">
           <div><h3>LevGTAA</h3><div class="sd-kind"><span data-draw="val" data-source="wikifolios" data-field="symbol" data-where="key=levgtaa">—</span> · erstellt <span data-draw="val" data-source="wikifolios" data-field="created" data-where="key=levgtaa" data-fmt="date">—</span> · Trader <span data-draw="val" data-source="wikifolios" data-field="trader" data-where="key=levgtaa">—</span> · Bot levGTAA (Momentum, monatlich) · <span data-draw="wfisin" data-key="levgtaa" data-source="wikifolios">—</span> · <a href="https://www.wikifolio.com/de/de/w/wfxlevgtaa" target="_blank" rel="noopener">Zum wikifolio</a></div></div>
-          <span><span class="sd-badge sd-badge-warn" data-wfstatus="Vorschau" data-key="levgtaa" hidden>Vorschau</span><span class="sd-badge sd-badge-in" data-wfstatus="Investierbar" data-key="levgtaa" hidden>Investierbar</span><span data-draw="wfstatus" data-key="levgtaa" data-source="wikifolios"></span></span>
+          <span><span class="sd-badge sd-badge-warn" data-wfstatus="Vorschau" data-key="levgtaa" hidden>Vorschau</span><span class="sd-badge sd-badge-in" data-wfstatus="Investierbar" data-key="levgtaa" hidden>Investierbar</span><span data-draw="wfstatus" data-key="levgtaa" data-source="wikifolios health"></span></span>
         </div>
         <div class="sd-stats">
           <div class="sd-stat lead"><span class="sd-label">Seit Start</span><span class="v" data-draw="val" data-source="wikifolios" data-field="perf_since_start" data-where="key=levgtaa" data-fmt="spctA" data-fetchpriority="high">—</span></div>
@@ -442,7 +442,7 @@
       <div class="sd-card" id="ov-levtipsregime">
         <div class="sd-chead">
           <div><h3>LevTipsRegime</h3><div class="sd-kind"><span data-draw="val" data-source="wikifolios" data-field="symbol" data-where="key=levtipsregime">—</span> · erstellt <span data-draw="val" data-source="wikifolios" data-field="created" data-where="key=levtipsregime" data-fmt="date">—</span> · Trader <span data-draw="val" data-source="wikifolios" data-field="trader" data-where="key=levtipsregime">—</span> · Bot levTipsRegime (täglich, Cooldown 10) · <span data-draw="wfisin" data-key="levtipsregime" data-source="wikifolios">—</span> · <a href="https://www.wikifolio.com/de/de/w/wfxtipsreg" target="_blank" rel="noopener">Zum wikifolio</a></div></div>
-          <span><span class="sd-badge sd-badge-warn" data-wfstatus="Vorschau" data-key="levtipsregime" hidden>Vorschau</span><span class="sd-badge sd-badge-in" data-wfstatus="Investierbar" data-key="levtipsregime" hidden>Investierbar</span><span data-draw="wfstatus" data-key="levtipsregime" data-source="wikifolios"></span></span>
+          <span><span class="sd-badge sd-badge-warn" data-wfstatus="Vorschau" data-key="levtipsregime" hidden>Vorschau</span><span class="sd-badge sd-badge-in" data-wfstatus="Investierbar" data-key="levtipsregime" hidden>Investierbar</span><span data-draw="wfstatus" data-key="levtipsregime" data-source="wikifolios health"></span></span>
         </div>
         <div class="sd-stats">
           <div class="sd-stat lead"><span class="sd-label">Seit Start</span><span class="v" data-draw="val" data-source="wikifolios" data-field="perf_since_start" data-where="key=levtipsregime" data-fmt="spctA" data-fetchpriority="high">—</span></div>
@@ -1258,7 +1258,9 @@
     description: 'Performance seit Erstellung: wikifolio (Performance seit Start laut wikifolio) gegen die Bot-Allokation mit echten Produkten ab dem Erstellungstag, nach wikifolio-Gebühren (0,95 % p. a., 5 % auf neue Hochs).',
     inputs: ['tracking', 'wikifolios'],
     fn: (tracking, wikifolios) => wikifolios.map((w) => {
-      const t = tracking.filter((r) => r.key === w.key);
+      // Bot-Soll vom selben Tag wie der wikifolio-Stand (bei gestörtem Abruf ist der wikifolio-Stand älter als heute)
+      const asof = w.asOf ? String(w.asOf).slice(0, 10) : null;
+      const t = tracking.filter((r) => r.key === w.key && (!asof || String(r.date) <= asof));
       const last = t.length ? t[t.length - 1] : null;                   // nach wikifolio-Gebuehren, wenn vorhanden
       const bot = last ? Number(last.bot_net != null ? last.bot_net : last.bot) / 100 - 1 : null;
       const wf = Number(w.perf_since_start);
@@ -1533,6 +1535,15 @@
   dash.draw('wfstatus', (el) => {
     const rows = rowsOf('wikifolios'), w = rows && rows.find((r) => r.key === el.dataset.key);
     document.querySelectorAll(`[data-wfstatus][data-key="${el.dataset.key}"]`).forEach((b) => { b.hidden = !w || b.dataset.wfstatus !== w.status; });
+    // Abruf von wikifolio.com gestört: Kennzahlen dieser Karte sind der letzte gespeicherte Stand – direkt an der Karte sagen
+    const h = (rowsOf('health') || []).find((r) => r.id === `wf_${el.dataset.key}`);
+    el.replaceChildren();
+    if (w && h && (h.status === 'fallback' || h.status === 'error')) {
+      const b = document.createElement('span'); b.className = 'sd-badge sd-badge-warn';
+      b.textContent = `Stand ${deDate(w.asOf).slice(0, 6)}`;
+      b.title = `Kennzahlen vom ${deDate(w.asOf)}: ${h.detail || 'Abruf von wikifolio.com gestört'}`;
+      el.appendChild(b);
+    }
   });
 
   dash.draw('badge', (el) => {
