@@ -71,6 +71,8 @@ def reason(e):
         return "Antwort ist kein gültiges JSON"
     if isinstance(e, (AssertionError, KeyError, ValueError, TypeError)):
         return f"Daten unvollständig/unplausibel: {e}"
+    if isinstance(e, RuntimeError) and str(e):          # eigene, schon verständliche Meldungen (z. B. Sperre durch die Seite)
+        return str(e)
     return f"{type(e).__name__}: {e}"
 
 
@@ -83,6 +85,9 @@ def attempt(fn, tries=3, label=""):
         except Exception as e:
             last = e
             print(f"{label}: Versuch {k + 1}/{tries} fehlgeschlagen: {reason(e)}")
+            if getattr(e, "no_retry", False):              # z. B. Seite sperrt Abrufe: Wiederholen verlängert die Sperre nur
+                last.tries = k + 1
+                raise
             if k < tries - 1:
                 time.sleep(WAITS[min(k, len(WAITS) - 1)])
     last.tries = tries
@@ -360,9 +365,23 @@ def tlt_row():
     wjson("signals.json", sig)
 
 
+class Blocked(RuntimeError):
+    """Seite lehnt den automatischen Abruf ab (Bot-Schutz): nicht wiederholen, seltener versuchen."""
+    no_retry = True
+
+
+WF_BLOCKED = "wikifolio.com lehnt den automatischen Abruf derzeit ab (Bot-Schutz der Seite)"
+WF_BACKOFF_H = 2                # solange gesperrt: höchstens alle 2 Stunden ein Abruf je wikifolio
+WF_SKIP = set()                 # in diesem Lauf gesperrt bzw. ausgesetzt: kein zweiter Durchgang
+
+
 def wikifolio(key, meta):
     h = get(f"https://www.wikifolio.com/de/de/w/{meta['symbol']}", tries=2)
     m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', h, re.S)
+    if not m:
+        if re.search(r"Request Rejected|requested URL was rejected", h, re.I):
+            raise Blocked(WF_BLOCKED)
+        raise RuntimeError("Seitenaufbau von wikifolio.com geändert (Datenblock __NEXT_DATA__ fehlt)")
     data = json.loads(m.group(1))["props"]["pageProps"]["data"]
     wf, kf, md, cert = data["wikifolio"], data["keyFigures"], data["masterData"], data["certificates"][0]
 
@@ -425,6 +444,16 @@ def wikifolios(only=None):
             if k in prev:
                 rows.append(prev[k])
             continue
+        old = PREV_HEALTH.get(sid, {})
+        tried = old.get("tried")
+        if old.get("status") in BAD and str(old.get("detail", "")).startswith(WF_BLOCKED) and tried and \
+                NOW - dt.datetime.fromisoformat(tried) < dt.timedelta(hours=WF_BACKOFF_H) and k in prev:
+            nxt = dt.datetime.fromisoformat(tried) + dt.timedelta(hours=WF_BACKOFF_H)
+            mark(sid, nm, "wikifolio.com", "fallback", f"{WF_BLOCKED} → letzter Stand bleibt; nächster Abruf ab {nxt:%H:%M} Uhr",
+                 "", 0, prev[k].get("asOf"))
+            HEALTH[sid]["tried"] = tried
+            WF_SKIP.add(sid); rows.append(prev[k])
+            continue
         try:
             r, n = attempt(lambda: wikifolio(k, m), 2, nm)
             rows.append(r); fresh.append(r)
@@ -433,6 +462,9 @@ def wikifolios(only=None):
         except Exception as e:                      # letzter gueltiger Stand bleibt (asOf zeigt sein Alter)
             mark(sid, nm, "wikifolio.com", "fallback" if k in prev else "error",
                  f"{reason(e)} → letzter Stand bleibt", "", getattr(e, "tries", 2), (prev.get(k) or {}).get("asOf"))
+            if isinstance(e, Blocked):
+                HEALTH[sid]["tried"] = NOW.isoformat(timespec="minutes")
+                WF_SKIP.add(sid)
             if k in prev:
                 rows.append(prev[k])
     if not rows:
@@ -772,7 +804,7 @@ def main():
     kick_status()
     st = run_all()
     passes = 1
-    failed = {k for k, h in HEALTH.items() if h["status"] in BAD}
+    failed = {k for k, h in HEALTH.items() if h["status"] in BAD} - WF_SKIP
     wait = int(os.environ.get("RETRY_WAIT", "0"))
     if failed and wait > 0:                             # Rückfallebene 4: zweiter Durchgang nur für die ausgefallenen Quellen
         print(f"Zweiter Durchgang in {wait} s für: {', '.join(sorted(failed))}")
