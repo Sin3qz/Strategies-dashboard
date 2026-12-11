@@ -198,6 +198,31 @@ class Tracking(unittest.TestCase):
         self.assertEqual(st["trk_levgtaa"], 0)
 
 
+class WikifolioInterval(unittest.TestCase):
+    """Schonender Abruf von wikifolio.com: tagsüber höchstens alle 2 h, einmal ab 22:15 (Tagesschluss), nachts nicht."""
+    def at(self, h, m=0, day=11):
+        return dt.datetime(2026, 12, day, h, m, tzinfo=TZ)
+
+    def iso(self, h, m=0, day=11):
+        return self.at(h, m, day).isoformat(timespec="minutes")
+
+    def test_daytime_every_2h(self):
+        self.assertEqual(R.wf_due(self.iso(9, 30), self.at(10, 30)), (False, self.at(11, 30)))
+        self.assertTrue(R.wf_due(self.iso(9, 30), self.at(11, 30))[0])
+
+    def test_evening_once(self):
+        self.assertTrue(R.wf_due(self.iso(21, 30), self.at(22, 30))[0])          # Tagesschluss-Stand immer holen
+        self.assertFalse(R.wf_due(self.iso(22, 30), self.at(23, 0))[0])         # danach Ruhe
+        self.assertEqual(R.wf_due(self.iso(21, 30), self.at(22, 0)), (False, self.at(22, 15)))
+
+    def test_night_quiet_until_7(self):
+        self.assertEqual(R.wf_due(self.iso(22, 30, 10), self.at(3, 0)), (False, self.at(7, 0)))
+        self.assertTrue(R.wf_due(self.iso(22, 30, 10), self.at(7, 0))[0])
+
+    def test_no_previous_fetch(self):
+        self.assertEqual(R.wf_due(None, self.at(3, 0)), (True, None))
+
+
 class Preview(unittest.TestCase):
     def test_preview_once_on_decision_day(self):
         with tempfile.TemporaryDirectory() as d:

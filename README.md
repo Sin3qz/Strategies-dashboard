@@ -42,7 +42,7 @@ Oben auf jeder Seite zeigt ein Punkt den Datenstatus (grün = alles aktuell, gel
    (`data/cache/decisions_*.csv`, ebenso für die 1xGTAA-Historie vor 08/2022 und 3xGTAA) weiter und nennt das im
    Datenstatus – die anderen Strategien bleiben aktuell,
 4. zweiter Durchgang für ausgefallene Quellen nach 150 s; Ausnahme wikifolio.com: lehnt die Seite den automatischen
-   Abruf ab (Bot-Schutz), wird nicht wiederholt und frühestens nach 2 Stunden neu versucht. Bis dahin zeigen die
+   Abruf ab (Bot-Schutz), wird nicht wiederholt und im normalen wikifolio-Takt (unten) neu versucht. Bis dahin zeigen die
    wikifolio-Karten ein gelbes Badge „Stand TT.MM.“, die Statuszeile nennt Grund und nächsten Abruf, und der Vergleich
    wikifolio vs. Bot-Soll nimmt das Bot-Soll vom Stichtag der wikifolio-Kennzahlen,
 5. bricht der ganze Lauf ab, Neustart nach 5 Minuten (GitHub schickt bei endgültigem Fehlschlag eine E-Mail); der Neustart
@@ -152,7 +152,8 @@ Die GitHub Action `.github/workflows/refresh-dashboard.yml` läuft werktags stü
 und kann unter *Actions → Dashboard-Daten aktualisieren → Run workflow* auch von Hand gestartet werden. Sie
 1. liest `status_*.json` und `history_levgtaa.txt` der Bot-Repos (öffentlich, Branch `main`),
 2. rechnet das Tagessignal mit dem Code der Bot-Repos auf Yahoo-Kursen (`dashboard-data/daily_signals.py`),
-3. liest die wikifolio-Kennzahlen aus den Seitendaten von wikifolio.com und hängt sie an `data/wikifolio_history.csv` an,
+3. liest die wikifolio-Kennzahlen aus den Seitendaten von wikifolio.com und hängt sie an `data/wikifolio_history.csv` an –
+   schonend: tagsüber höchstens alle 2 Stunden, einmal ab 22:15 Uhr (Stand zum Handelsende), nachts bis 7 Uhr gar nicht,
 4. rechnet die Performance (`equity.py`) und gleicht die Signal-Kurse mit einer zweiten Quelle ab (`pricecheck.py`),
 5. schickt fällige Hinweise (ntfy), committet `data/` und meldet sich bei healthchecks.io (falls eingerichtet).
 Fällt eine Quelle aus, bleibt deren letzter gültiger Stand stehen und die Seite nennt den Fehler.
