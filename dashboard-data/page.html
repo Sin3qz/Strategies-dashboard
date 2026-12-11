@@ -1135,7 +1135,12 @@
       // Quelle pausiert (z. B. wikifolio.com sperrt Abrufe): deren eigene Uhrzeit für den nächsten Versuch nennen
       const ab = bad.map((x) => (String(x.detail || '').match(/nächster Abruf ab (\d{1,2}:\d{2})/) || [])[1]);
       const when = ab.every(Boolean) && new Set(ab).size === 1 ? `nächster Abruf ab ${ab[0]} Uhr` : `neuer Versuch ${hm(next)}`;
-      text = `${bad.length === 1 ? bad[0].name : bad.length + ' Quellen'}: letzter Stand angezeigt – ${when}`;
+      // wikifolio.com sperrt die Abrufe (Bot-Schutz): Grund und Datenstand nennen statt „2 Quellen“
+      const asof = [...new Set(bad.map((x) => String(x.data_asof || '').slice(0, 10)))];
+      const blocked = bad.every((x) => /lehnt den automatischen Abruf/.test(String(x.detail || '')));
+      text = blocked
+        ? `wikifolio.com sperrt den Abruf: ${asof.length === 1 && asof[0] ? `Kennzahlen vom ${deDate(asof[0]).slice(0, 6)}` : 'letzter Stand angezeigt'} – ${when}`
+        : `${bad.length === 1 ? bad[0].name : bad.length + ' Quellen'}: letzter Stand angezeigt – ${when}`;
     }
     else if (late === 'warn') { lvl = 'warn'; text = `Lauf verzögert: letzter ${hm(built)}, GitHub startet geplante Läufe teils später`; }
     else if (warn.length) { lvl = 'warn'; text = `Aktuell, ${warn.length === 1 ? '1 Hinweis' : warn.length + ' Hinweise'}: ${warn[0].name}`; }

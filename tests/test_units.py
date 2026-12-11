@@ -177,6 +177,20 @@ class Tracking(unittest.TestCase):
         self.assertEqual(N.tracking_alerts(self.d, st), [])
         self.assertEqual(st["trk_levgtaa"], 0)
 
+    def test_text_uses_same_day_bot(self):
+        # wikifolio-Stand vom 04.12. (Abruf danach gesperrt), Bot-Soll läuft bis 08.12. weiter:
+        # Meldung nennt das Bot-Soll vom 04.12. (+20,0 %), nicht das neueste (+30,0 %)
+        st = {}
+        self.setup_data([("2026-12-03", 0.12), ("2026-12-04", 0.12)])
+        write_json(os.path.join(self.d, "tracking.json"), [{"key": "levgtaa", "date": "2026-12-03", "bot": 121.0, "bot_net": 120.0},
+                                                           {"key": "levgtaa", "date": "2026-12-04", "bot": 121.0, "bot_net": 120.0},
+                                                           {"key": "levgtaa", "date": "2026-12-08", "bot": 131.0, "bot_net": 130.0}])
+        out = N.tracking_alerts(self.d, st)
+        self.assertEqual(len(out), 1)
+        self.assertIn("+20,0 %", out[0][1])
+        self.assertNotIn("+30,0 %", out[0][1])
+        self.assertIn("-6,7 %", out[0][1])
+
     def test_sign_flip_is_no_alert(self):
         st = {}
         self.setup_data([("2026-12-03", 0.30), ("2026-12-04", 0.10)])     # +8 %, dann -8 %

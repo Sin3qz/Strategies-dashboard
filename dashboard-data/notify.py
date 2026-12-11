@@ -85,11 +85,12 @@ def tracking_alerts(out_dir, state):
         days = sorted(h)[-2:]
         if len(days) < 2 or not t:
             continue
-        devs = []
+        devs, bases = [], []
         for d in days:
             base = [v for td, v in t if td <= d]                 # letzter Abruf des Tages meist abends, nach dem Schluss
             if base:
                 devs.append((1 + h[d]) / (base[-1] / 100) - 1)
+                bases.append(base[-1])
         if len(devs) < 2:
             continue
         lvl = min(int(abs(x) / TRACK_STEP) for x in devs) if all((x > 0) == (devs[-1] > 0) for x in devs) else 0
@@ -98,7 +99,7 @@ def tracking_alerts(out_dir, state):
         if lvl > old:
             de = lambda v: f"{v * 100:+.1f} %".replace(".", ",")
             out.append((f"{name}: wikifolio weicht vom Bot-Soll ab",
-                        f"wikifolio {de(h[days[-1]])} seit Start, Bot-Soll (nach Gebühren) {de(t[-1][1] / 100 - 1)}: "
+                        f"wikifolio {de(h[days[-1]])} seit Start, Bot-Soll (nach Gebühren, gleicher Tag) {de(bases[-1] / 100 - 1)}: "
                         f"Abweichung {de(devs[-1])} (an zwei Abruftagen über {lvl * TRACK_STEP * 100:.0f} %).\n"
                         "Mögliche Gründe: Order nicht oder anders ausgeführt, Umschichtung verpasst, Cash/Gebühren, Kursabstand zum "
                         "Handelszeitpunkt. Prüfen: Seite wikifolios (wikifolio vs. Bot-Soll) und Rechner."))
