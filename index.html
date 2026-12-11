@@ -514,7 +514,7 @@
         <div class="sd-legend"><span><span class="sd-sw" data-draw="sw" data-i="0"></span>LevGTAA</span><span><span class="sd-sw" data-draw="sw" data-i="1"></span>LevTipsRegime</span><span>durchgezogen = Bot-Soll · gestrichelt/Punkte = wikifolio</span></div>
         <div class="sd-tw">
           <table data-source="tracking_cmp" data-row-key="key">
-            <thead><tr><th data-field="name">wikifolio</th><th class="n" data-field="wf">wikifolio</th><th class="n" data-field="bot">Bot-Soll</th><th class="n" data-field="diff">Differenz</th></tr></thead>
+            <thead><tr><th data-field="name">wikifolio</th><th class="n" data-field="wf">wikifolio</th><th class="n" data-field="bot">Bot-Soll</th><th class="n" data-field="diff" title="Relative Abweichung: wikifolio-Index geteilt durch Bot-Soll-Index minus 1 – dieselbe Rechnung wie die Push-Meldung (Hinweis ab 3 %)">Abweichung</th></tr></thead>
             <tbody data-draw="trackcmp"></tbody>
           </table>
         </div>
@@ -1255,7 +1255,7 @@
 
   dash.calc('tracking_cmp', {
     title: 'wikifolio vs. Bot-Soll',
-    description: 'Performance seit Erstellung: wikifolio (Performance seit Start laut wikifolio) gegen die Bot-Allokation mit echten Produkten ab dem Erstellungstag, nach wikifolio-Gebühren (0,95 % p. a., 5 % auf neue Hochs).',
+    description: 'Performance seit Erstellung: wikifolio (Performance seit Start laut wikifolio) gegen die Bot-Allokation mit echten Produkten ab dem Erstellungstag, nach wikifolio-Gebühren (0,95 % p. a., 5 % auf neue Hochs). Bot-Soll vom Stichtag der wikifolio-Kennzahlen; Abweichung relativ (wikifolio-Index / Bot-Soll-Index − 1) wie in der Push-Meldung.',
     inputs: ['tracking', 'wikifolios'],
     fn: (tracking, wikifolios) => wikifolios.map((w) => {
       // Bot-Soll vom selben Tag wie der wikifolio-Stand (bei gestörtem Abruf ist der wikifolio-Stand älter als heute)
@@ -1264,7 +1264,8 @@
       const last = t.length ? t[t.length - 1] : null;                   // nach wikifolio-Gebuehren, wenn vorhanden
       const bot = last ? Number(last.bot_net != null ? last.bot_net : last.bot) / 100 - 1 : null;
       const wf = Number(w.perf_since_start);
-      return {key: w.key, name: w.name, wf, bot, diff: bot == null ? null : wf - bot};
+      // relativ wie die Push-Meldung: wikifolio-Index / Bot-Soll-Index - 1 (nicht Prozentpunkte)
+      return {key: w.key, name: w.name, wf, bot, diff: bot == null || !(bot > -1) ? null : (1 + wf) / (1 + bot) - 1};
     }),
   });
 
