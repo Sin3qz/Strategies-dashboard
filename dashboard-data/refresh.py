@@ -48,6 +48,7 @@ NOW = dt.datetime.now(TZ)
 #  2. Bot-Dateien: raw.githubusercontent.com -> GitHub-API -> jsDelivr-Spiegel; Bot-Code: git clone -> Tarball
 #  3. fällt eine Quelle trotzdem aus, bleibt ihr letzter gültiger Stand (je Bot, je Tagessignal, je wikifolio)
 #  4. zweiter Durchgang für alle ausgefallenen Quellen nach RETRY_WAIT Sekunden (in der Action 150 s)
+#     (nicht für wikifolio.com bei Bot-Schutz-Sperre: neuer Versuch im normalen Takt, siehe wf_due)
 #  5. nächster planmäßiger Lauf (stündlich); nach 3 gestörten Läufen in Folge ein ntfy-Push
 # Jede Quelle landet mit Status, Grund, Weg und letztem Erfolg in data/health.json (Anzeige „Datenstatus“ auf der Seite).
 # ---------------------------------------------------------------------------
@@ -371,8 +372,30 @@ class Blocked(RuntimeError):
 
 
 WF_BLOCKED = "wikifolio.com lehnt den automatischen Abruf derzeit ab (Bot-Schutz der Seite)"
-WF_BACKOFF_H = 2                # solange gesperrt: höchstens alle 2 Stunden ein Abruf je wikifolio
 WF_SKIP = set()                 # in diesem Lauf gesperrt bzw. ausgesetzt: kein zweiter Durchgang
+WF_EVERY_H = 2                  # wikifolio.com höchstens alle 2 Stunden abrufen, auch während einer Sperre (Action läuft halbstündlich)
+WF_EVENING = (22, 15)           # Tagesschluss-Stand: erster Lauf ab 22:15 Uhr ruft immer ab; danach Nachtruhe bis 7 Uhr
+
+
+def wf_due(last_ok, now=None):
+    """Soll wikifolio.com in diesem Lauf abgerufen werden? Schonend: tagsüber höchstens alle WF_EVERY_H Stunden,
+    einmal nach WF_EVENING (Stand zum Handelsende für wikifolio_history.csv), nachts (bis 7 Uhr) gar nicht.
+    Gibt (fällig, nächster Abruf) zurück."""
+    now = now or NOW
+    try:
+        last = dt.datetime.fromisoformat(last_ok)
+    except (TypeError, ValueError):
+        return True, None
+    evening = now.replace(hour=WF_EVENING[0], minute=WF_EVENING[1], second=0, microsecond=0)
+    morning = now.replace(hour=7, minute=0, second=0, microsecond=0)
+    if now >= evening:
+        return last < evening, morning + dt.timedelta(days=1)
+    nxt = last + dt.timedelta(hours=WF_EVERY_H)
+    if now < morning:
+        return False, max(nxt, morning)
+    if nxt > evening:
+        nxt = evening
+    return now >= nxt, nxt
 
 
 def wikifolio(key, meta):
@@ -446,13 +469,20 @@ def wikifolios(only=None):
             continue
         old = PREV_HEALTH.get(sid, {})
         tried = old.get("tried")
-        if old.get("status") in BAD and str(old.get("detail", "")).startswith(WF_BLOCKED) and tried and \
-                NOW - dt.datetime.fromisoformat(tried) < dt.timedelta(hours=WF_BACKOFF_H) and k in prev:
-            nxt = dt.datetime.fromisoformat(tried) + dt.timedelta(hours=WF_BACKOFF_H)
+        blocked = old.get("status") in BAD and str(old.get("detail", "")).startswith(WF_BLOCKED) and tried and k in prev
+        due, nxt = wf_due(tried) if blocked else (True, None)         # gesperrt: neuer Versuch im selben Takt, nachts nicht
+        if blocked and not due:
             mark(sid, nm, "wikifolio.com", "fallback", f"{WF_BLOCKED} → letzter Stand bleibt; nächster Abruf ab {nxt:%H:%M} Uhr",
                  "", 0, prev[k].get("asOf"))
             HEALTH[sid]["tried"] = tried
             WF_SKIP.add(sid); rows.append(prev[k])
+            continue
+        due, nxt = wf_due(old.get("last_ok")) if old.get("status") in ("ok", "retry_ok") else (True, None)
+        if not due and k in prev:                   # Normalbetrieb: letzter Abruf ist frisch genug, Seite schonen
+            mark(sid, nm, "wikifolio.com", "ok", f"Abruf höchstens alle {WF_EVERY_H} Stunden, nachts nicht; "
+                 f"nächster ab {nxt:%H:%M} Uhr", old.get("via") or "Seitendaten wikifolio.com", 0, prev[k].get("asOf"))
+            HEALTH[sid]["last_ok"] = old.get("last_ok")
+            rows.append(prev[k])
             continue
         try:
             r, n = attempt(lambda: wikifolio(k, m), 2, nm)
