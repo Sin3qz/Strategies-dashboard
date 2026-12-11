@@ -2,32 +2,32 @@
  "levgtaa": {
   "key": "CASH",
   "text": "100 % Cash (XEON)",
-  "date": "2026-12-09"
+  "date": "2026-12-10"
  },
  "mrrebound": {
   "key": "INDIA",
   "text": "33,3 % India · 66,7 % Cash (XEON)",
-  "date": "2026-12-09"
+  "date": "2026-12-10"
  },
  "1xgtaa": {
   "key": "CASH",
-  "text": "100 % Cash (XEON)",
-  "date": "2026-12-09"
+  "text": "60,0 % Geldmarkt-Baustein (XEON) · 40,0 % Cash (XEON)",
+  "date": "2026-12-10"
  },
  "levtips": {
   "key": "CASH",
   "text": "Cash (XEON)",
-  "date": "2026-12-09"
+  "date": "2026-12-10"
  },
  "wf_levgtaa": "Vorschau",
  "wf_levtipsregime": "Vorschau",
  "cash_levgtaa": {
   "level": "ok",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "cash_levtipsregime": {
   "level": "ok",
-  "date": "2026-12-10"
+  "date": "2026-12-11"
  },
  "trk_levgtaa": 0,
  "trk_levtipsregime": 0
