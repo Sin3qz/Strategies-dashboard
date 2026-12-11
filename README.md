@@ -41,7 +41,10 @@ Oben auf jeder Seite zeigt ein Punkt den Datenstatus (grün = alles aktuell, gel
    Tagessignal einer Strategie aus, rechnet die Performance mit ihren zuletzt gesicherten Entscheidungen
    (`data/cache/decisions_*.csv`, ebenso für die 1xGTAA-Historie vor 08/2022 und 3xGTAA) weiter und nennt das im
    Datenstatus – die anderen Strategien bleiben aktuell,
-4. zweiter Durchgang für ausgefallene Quellen nach 150 s,
+4. zweiter Durchgang für ausgefallene Quellen nach 150 s; Ausnahme wikifolio.com: lehnt die Seite den automatischen
+   Abruf ab (Bot-Schutz), wird nicht wiederholt und frühestens nach 2 Stunden neu versucht. Bis dahin zeigen die
+   wikifolio-Karten ein gelbes Badge „Stand TT.MM.“, die Statuszeile nennt Grund und nächsten Abruf, und der Vergleich
+   wikifolio vs. Bot-Soll nimmt das Bot-Soll vom Stichtag der wikifolio-Kennzahlen,
 5. bricht der ganze Lauf ab, Neustart nach 5 Minuten (GitHub schickt bei endgültigem Fehlschlag eine E-Mail); der Neustart
    zählt nicht als weiterer gestörter Lauf,
 6. nächster stündlicher Lauf; nach 3 gestörten Läufen in Folge ein ntfy-Push mit dem Grund, nach der Erholung ein zweiter,
