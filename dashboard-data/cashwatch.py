@@ -126,8 +126,11 @@ def estimate(key, w, hist, strat, alloc, ps, holds, px, today):
     if level == "ok":
         detail = f"Cash {e(cash)} ({pc(cash)}) · {soll} · reicht für die Zertifikategebühr noch etwa {days:.0f} Tage."
     elif level == "below":
-        detail = (f"Cash {e(cash)} ({pc(cash)}) · {soll} · fehlen {e(top)}. Reicht noch etwa {days:.0f} Tage – "
-                  "beim nächsten Handel auffüllen (Rechner, Ziel „Nur Cash auf Soll bringen“).")
+        # wie der Rechner: ab der Haelfte des Solls keine eigene Order nur fuers Cash, aufgefuellt wird beim naechsten Handel
+        detail = (f"Cash {e(cash)} ({pc(cash)}) · {soll} · fehlen {e(top)}. Reicht für die Zertifikategebühr noch etwa {days:.0f} Tage – "
+                  + ("nicht dringend: der Rechner füllt beim nächsten Handel mit auf; wird es vorher knapp, meldet sich der Wächter."
+                     if cash >= target / 2 else
+                     "unter der Hälfte des Solls: bei Gelegenheit auffüllen (Rechner zeigt die Order)."))
     else:
         detail = (("Cash NEGATIV: " if level == "neg" else "Cash-Puffer fast leer: ")
                   + f"{e(cash)} ({pc(cash)}) · {soll} · jetzt etwa {e(top)} verkaufen (Rechner, Ziel „Nur Cash auf Soll bringen“)."

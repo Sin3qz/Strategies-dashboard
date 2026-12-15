@@ -865,7 +865,7 @@
   <section id="rechner" data-page="rechner" hidden>
     <div class="sd-card" id="umschicht">
       <h3>Umschichtungs-Rechner für deine wikifolios</h3>
-      <p class="sd-note">So geht's: in wikifolio unter „Portfolio“ die Stückzahl je Position und den Cash-Betrag ablesen und hier eintragen. Die Kurse sind mit dem letzten Börsenkurs in EUR vorbelegt; trag den Kurs aus deiner wikifolio-Ansicht ein, wenn du es genau willst. Bitcoin: iShares Bitcoin ETP (XS2940466316) und WisdomTree Physical Bitcoin (GB00BJYDH287) – trag ein, was du hältst; das Bitcoin-Ziel geht anteilig in deine Produkte (ohne Bestand: iShares). Geldmarkt-ETF: Xtrackers II EUR Overnight Rate Swap 1C (XEON, LU0290358497). Hältst du andere Produkte, trag deren Kurs je Stück ein. Cash darf negativ sein (Minus eintragen). Daraus rechnet die Tabelle Ist-Allokation, Ziel und Order in Stück. Das Ziel lässt einen Cash-Puffer für die wikifolio-Gebühren frei (Vorschlag automatisch); den Bot-Cash-Anteil (z. B. levTipsRegime im Zustand Cash) legt es in den Geldmarkt-ETF.</p>
+      <p class="sd-note">So geht's: in wikifolio unter „Portfolio“ die Stückzahl je Position und den Cash-Betrag ablesen und hier eintragen. Die Kurse sind mit dem letzten Börsenkurs in EUR vorbelegt; trag den Kurs aus deiner wikifolio-Ansicht ein, wenn du es genau willst. Bitcoin (nur LevGTAA; LevTipsRegime hält seit 28.10.2026 kein Bitcoin mehr): iShares Bitcoin ETP (XS2940466316) und WisdomTree Physical Bitcoin (GB00BJYDH287) – trag ein, was du hältst; das Bitcoin-Ziel geht anteilig in deine Produkte (ohne Bestand: iShares). Geldmarkt-ETF: Xtrackers II EUR Overnight Rate Swap 1C (XEON, LU0290358497). Hältst du andere Produkte, trag deren Kurs je Stück ein. Cash = das bare Geld im wikifolio (Gebühren-Puffer), darf negativ sein (Minus eintragen). Daraus rechnet die Tabelle Ist-Allokation, Ziel und Order in Stück. Das Ziel lässt einen Cash-Puffer für die wikifolio-Gebühren frei (Vorschlag automatisch); den Bot-Cash-Anteil (z. B. levTipsRegime im Zustand Cash) legt es in den Geldmarkt-ETF XEON. Liegt das Cash zwischen der Hälfte des Puffers und Puffer + 0,3 Prozentpunkte und ist sonst nichts zu tun, schlägt der Rechner keine Order nur fürs Cash vor; steht ein Handel an, füllt er den Puffer dabei voll auf.</p>
       <div class="sd-fields">
         <label class="sd-field">wikifolio
           <select class="sd-in-wf"><option value="levgtaa">LevGTAA (Bot levGTAA)</option><option value="levtipsregime">LevTipsRegime (Bot levTipsRegime)</option></select>
@@ -884,7 +884,7 @@
       </details>
       <div class="sd-tw"><div data-draw="wfcalc" data-source="holdings prices allocations alloc_cash daily_levgtaa daily_levtips wikifolios monthly_returns perf_stats strategies build"></div></div>
       <div class="sd-block">
-        <div class="sd-block-h"><span>Order-Vorschlag (ganze Stück; Käufe abgerundet, damit das Cash reicht)</span><span></span></div>
+        <div class="sd-block-h"><span>Order-Vorschlag (ganze Stück; Käufe abgerundet und mit 0,2 % Spread-Reserve, damit der Puffer auch nach der Ausführung steht)</span><span></span></div>
         <div class="sd-orders" data-draw="orders" data-source="holdings prices allocations daily_levgtaa daily_levtips strategies build wikifolios perf_stats"></div>
       </div>
       <div class="sd-block">
@@ -1066,7 +1066,7 @@
   const NAMES = {NASDAQ100: 'Nasdaq 100', SP500: 'S&P 500', BTC: 'Bitcoin', UST_IEF: 'UST 7-10y', TLT_LONG: 'UST 7-10y', GOLD: 'Gold',
     EM: 'Emerging Markets', INDIA: 'India', EM_SMALLCAP: 'EM Small Caps', EMU_VALUE: 'EMU Value', BONDS_7_10: 'UST 7-10y',
     COMMODITIES: 'Rohstoffe', CASH_USD: 'Geldmarkt-Baustein', CASH: 'Cash (XEON)', cash: 'Cash (XEON)',
-    NDX3: '3x Nasdaq 100', SPX3: '3x S&P 500', BTC1: '1x Bitcoin (iShares Bitcoin ETP)', BTCW: '1x Bitcoin (WisdomTree Physical)', UST3: '3x UST 7-10y', GOLD3: '3x Gold', MM: 'Geldmarkt-ETF (EUR)'};
+    NDX3: '3x Nasdaq 100', SPX3: '3x S&P 500', BTC1: '1x Bitcoin (iShares Bitcoin ETP)', BTCW: '1x Bitcoin (WisdomTree Physical)', UST3: '3x UST 7-10y', GOLD3: '3x Gold', MM: 'Geldmarkt-ETF (XEON)'};
   const LEV = {levgtaa: {NASDAQ100: 3, BTC: 1, UST_IEF: 3, GOLD: 3}, mrreboundgtaa: {NASDAQ100: 3, EM: 3, INDIA: 3, TLT_LONG: 3},
     '1xgtaa': {}, levtipsregime: {SP500: 3, BTC: 1, UST_IEF: 3}};
   // Chip-Beschriftung: Hebel + Name; der Geldmarkt-Baustein von 1xGTAA (Signal BIL) liegt wie Cash im Geldmarkt-ETF XEON,
@@ -1576,8 +1576,8 @@
     const w = el.dataset.wf ? wfTarget(key, inv) : null;              // wikifolio: genau das Ziel des Rechners
     if (w) {
       inv.forEach((a) => el.appendChild(chipEl(a.asset, ` ${a.leverage}x ${NAMES[a.asset] || a.display}`, pct(w.inv[a.asset], 2))));
-      if (w.mm) el.appendChild(chipEl('MM', ' Geldmarkt-ETF', pct(w.mm, 2)));
-      el.appendChild(chipEl('CASH', ' Cash (Gebühren-Puffer)', pct(w.cash, 2)));
+      if (w.mm) el.appendChild(chipEl('MM', ' Geldmarkt-ETF (XEON)', pct(w.mm, 2)));
+      el.appendChild(chipEl('CASH', w.cash > window.sdReserve(key) + 0.0005 ? ' Cash (Gebühren-Puffer + Bot-Cash unter 2 %)' : ' Cash (Gebühren-Puffer)', pct(w.cash, 2)));
       return;
     }
     inv.forEach((a) =>
@@ -1612,7 +1612,7 @@
   const PROD = {
     levgtaa: {NASDAQ100: ['WisdomTree NASDAQ 100 3x Daily Leveraged', 'IE00BLRPRL42'], BTC: ['iShares Bitcoin ETP (oder WisdomTree Physical Bitcoin, GB00BJYDH287)', 'XS2940466316'],
       UST_IEF: ['WisdomTree US Treasuries 10Y 3x Daily Leveraged', 'IE00BKT09032'], GOLD: ['WisdomTree Gold 3x Daily Leveraged', 'IE00B8HGT870']},
-    levtipsregime: {SP500: ['WisdomTree S&P 500 3x Daily Leveraged', 'IE00B7Y34M31'], BTC: ['iShares Bitcoin ETP', 'XS2940466316'],
+    levtipsregime: {SP500: ['WisdomTree S&P 500 3x Daily Leveraged', 'IE00B7Y34M31'],
       UST_IEF: ['WisdomTree US Treasuries 10Y 3x Daily Leveraged', 'IE00BKT09032']},
     mrreboundgtaa: {NASDAQ100: ['WisdomTree NASDAQ 100 3x Daily Leveraged', 'IE00BLRPRL42'], EM: ['WisdomTree Emerging Markets 3x Daily Leveraged', 'IE00BYTYHN28'],
       INDIA: ['Leverage Shares 3x Long India (INDA)', 'XS2595675302'], TLT_LONG: ['WisdomTree US Treasuries 10Y 3x Daily Leveraged', 'IE00BKT09032']},
@@ -2742,12 +2742,15 @@
 (() => {
   // ---------- wikifolio-Rechner (Stückzahlen, Ist, Ziel, Order) ----------
   const {pct, num, ok, NAMES, rowsOf, chipEl, spct} = window.sdFmt;
-  const PRODUCTS = {levgtaa: ['NDX3', 'BTC1', 'BTCW', 'UST3', 'GOLD3', 'MM'], levtipsregime: ['SPX3', 'BTC1', 'UST3', 'MM']};
+  // levTipsRegime ohne Bitcoin (Bot seit 28.10.2026 im Markt 100 % 3x S&P 500); liegt noch ein Altbestand im wikifolio,
+  // erscheint die Zeile wieder (Ziel 0 -> Verkauf), damit Summe und Ist stimmen
+  const PRODUCTS = {levgtaa: ['NDX3', 'BTC1', 'BTCW', 'UST3', 'GOLD3', 'MM'], levtipsregime: ['SPX3', 'UST3', 'MM']};
+  const LEGACY = {levgtaa: [], levtipsregime: ['BTC1']};
   const PINFO = {NDX3: ['WisdomTree NASDAQ 100 3x Daily Leveraged', 'IE00BLRPRL42'], SPX3: ['WisdomTree S&P 500 3x Daily Leveraged', 'IE00B7Y34M31'],
     BTC1: ['iShares Bitcoin ETP', 'XS2940466316'], BTCW: ['WisdomTree Physical Bitcoin', 'GB00BJYDH287'],
     UST3: ['WisdomTree US Treasuries 10Y 3x Daily Leveraged', 'IE00BKT09032'], GOLD3: ['WisdomTree Gold 3x Daily Leveraged', 'IE00B8HGT870'],
     MM: ['Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C (XEON)', 'LU0290358497']};
-  const ASSET = {levgtaa: {NDX3: 'NASDAQ100', BTC1: 'BTC', UST3: 'UST_IEF', GOLD3: 'GOLD'}, levtipsregime: {SPX3: 'SP500', BTC1: 'BTC', UST3: 'UST_IEF'}};
+  const ASSET = {levgtaa: {NDX3: 'NASDAQ100', BTC1: 'BTC', UST3: 'UST_IEF', GOLD3: 'GOLD'}, levtipsregime: {SPX3: 'SP500', UST3: 'UST_IEF'}};
   const store = {
     get() { try { return JSON.parse(localStorage.getItem('sd-holdings') || 'null'); } catch (e) { return null; } },
     set(v) { try { localStorage.setItem('sd-holdings', JSON.stringify(v)); } catch (e) {} },
@@ -2763,6 +2766,7 @@
     return (rowsOf('holdings') || []).map((r) => ({...r}));
   };
   const cell = (rows, wf, p) => rows.find((r) => r.wikifolio === wf && r.product === p);
+  const prodsOf = (wf, rows = holdings()) => PRODUCTS[wf].concat(LEGACY[wf].filter((p) => Number((cell(rows, wf, p) || {}).stueck) > 0));
   const priceOf = (p, row) => {
     if (row && ok(row.kurs_eur) && Number(row.kurs_eur) > 0) return Number(row.kurs_eur);
     if (p === 'CASH') return 1;
@@ -2770,7 +2774,7 @@
     return pr ? Number(pr.price_eur) : null;
   };
   const istOf = (wf) => {
-    const rows = holdings(), out = {}, prods = PRODUCTS[wf].concat('CASH');
+    const rows = holdings(), out = {}, prods = prodsOf(wf, rows).concat('CASH');
     let total = 0, missing = [];
     prods.forEach((p) => {
       const r = cell(rows, wf, p) || {stueck: 0};
@@ -2780,16 +2784,17 @@
     });
     return {values: out, total, missing, stand: (rows.find((r) => r.wikifolio === wf && r.stand) || {}).stand};
   };
-  window.sdHoldings = {holdings, istOf, PRODUCTS};
+  window.sdHoldings = {holdings, istOf, PRODUCTS, prodsOf};
 
   dash.draw('istchips', (el) => {
     el.replaceChildren();
     const wf = el.dataset.key, ist = istOf(wf);
     document.querySelectorAll(`[data-ist="none"][data-key="${wf}"]`).forEach((p) => { p.hidden = ist.total > 0; });
     if (!(ist.total > 0)) return;
-    PRODUCTS[wf].concat('CASH').forEach((p) => {
+    // wikifolio-Cash = Gebuehren-Puffer (bleibt bar liegen); XEON steht als eigene Position „Geldmarkt-ETF (XEON)“
+    prodsOf(wf).concat('CASH').forEach((p) => {
       const v = ist.values[p];
-      if (v > 0.005 * ist.total) el.appendChild(chipEl(p === 'CASH' ? 'CASH' : p, ` ${NAMES[p] || p}`, pct(v / ist.total, 1)));
+      if (v > 0.005 * ist.total) el.appendChild(chipEl(p, p === 'CASH' ? ' Cash (Gebühren-Puffer)' : ` ${NAMES[p] || p}`, pct(v / ist.total, 1)));
     });
   });
   dash.draw('istdate', (el) => {
@@ -2888,7 +2893,7 @@
     if (cash != null) {
       const miss = total * r - cash;
       head.append(box('Ist-Cash', eur(cash), pct(cash / total, 2), cash < 0 ? 'bad' : miss > 0.5 ? 'warn' : 'good'),
-                  box(miss > 0.5 ? 'Fehlt' : 'Überschuss', eur(Math.abs(miss)), miss > 0.5 ? 'Ziel „Nur Cash auf Soll bringen“ zeigt die Order' : 'nichts zu tun', miss > 0.5 ? 'warn' : 'good'));
+                  box(miss > 0.5 ? 'Fehlt' : 'Überschuss', eur(Math.abs(miss)), miss > 0.5 ? (cash >= 0.5 * total * r ? 'nicht dringend: beim nächsten Handel auffüllen (oder sofort mit Ziel „Nur Cash auf Soll bringen“)' : 'unter der Hälfte des Puffers: jetzt auffüllen (Ziel „Nur Cash auf Soll bringen“)') : 'nichts zu tun', miss > 0.5 ? 'warn' : 'good'));
     } else head.append(box('Ist-Cash', '–', 'Stückzahlen und Cash unten eintragen'));
     el.appendChild(head);
     const t = document.createElement('table'); t.className = 'sd-cp-tab';
@@ -2935,18 +2940,35 @@
     return {mode: 'held', why: 'Referenz: gehaltene Allokation'};
   };
   let calcState = null;     // letzte Berechnung fuer den Order-Block
+  // Kaeufe und Verkaeufe gehen nie genau zum Referenzkurs (Spread, Kursbewegung bis zur Ausfuehrung): fuer das Cash danach
+  // rechnet der Rechner vorsichtig mit Kaeufen 0,2 % teurer und Verkaeufen 0,2 % billiger, damit der Puffer auch nach der
+  // echten Ausfuehrung steht (ohne Aufschlag fehlten nach dem Kauf gleich ein paar Stueck -> sofort wieder Verkauf)
+  const SLIP = 0.002;
+  // Band fuer das Cash ohne eigene Order: zwischen der Haelfte des Soll-Puffers und Soll + 0,3 Pp wird nicht nur wegen des
+  // Cash gehandelt (Gebuehren zehren den Puffer langsam auf; aufgefuellt wird beim naechsten Handel oder wenn der
+  // Cash-Waechter 2 Handelstage vorher warnt). Liegt ohnehin ein Handel an, wird der Puffer dabei voll aufgefuellt.
+  const BAND_LO = 0.5, BAND_HI = 0.003;
   const compute = (wf) => {
     const p = dash.params(), mode = p.wf_target === 'today' ? 'today' : p.wf_target === 'cash' ? 'cash' : 'held';
+    const r = reserveOf(wf), ist = istOf(wf), c0 = ist.total > 0 ? (ist.values.CASH || 0) / ist.total : 0;
+    if (mode !== 'cash' && ist.total > 0 && c0 >= BAND_LO * r - 1e-9 && c0 <= r + BAND_HI) {
+      const k = computeWith(wf, mode, c0);                 // Cash so lassen, wie es ist: bleibt dann keine Order, gilt das
+      if (!k.lines.some((l) => l.diffQ)) { calcState = {...k, reserve: r, keep: c0 < r - 0.00005 ? 'low' : c0 > r + 0.00005 ? 'high' : ''}; return calcState; }
+    }
+    calcState = computeWith(wf, mode, r);
+    return calcState;
+  };
+  const computeWith = (wf, mode, reserve) => {
     const ref = mode === 'cash' ? cashRef(wf) : null;
     const rows = holdings(), ist = istOf(wf), tgt0 = targetOf(wf, ref ? ref.mode : mode);
-    const reserve = reserveOf(wf), inv = Object.values(tgt0).reduce((s2, v) => s2 + v, 0);
+    const inv = Object.values(tgt0).reduce((s2, v) => s2 + v, 0);
     const scale = inv > 0 ? Math.min(1, (1 - reserve) / inv) : 1;          // Bot-Cash reicht schon -> nichts kuerzen
     const tgt = Object.fromEntries(Object.entries(tgt0).map(([k, v]) => [k, v * scale]));
     // Bot-Cash (ausser dem Gebuehren-Puffer) in den Geldmarkt-ETF; unter 2 % lohnt die Order nicht
     const mmShare = 1 - reserve - Object.values(tgt).reduce((s2, v) => s2 + v, 0);
     if (useMM(wf) && mmShare >= 0.02) tgt.MM = mmShare;
     const total = ist.total;
-    const lines = PRODUCTS[wf].map((pr) => {
+    const lines = prodsOf(wf, rows).map((pr) => {
       const r = cell(rows, wf, pr) || {stueck: 0}, px = priceOf(pr, r), q = Number(r.stueck) || 0;
       const cur = q * (px || 0), want = total * (tgt[pr] || 0), diffEur = want - cur;
       let diffQ = px ? diffEur / px : null;
@@ -2957,16 +2979,18 @@
     });
     // Kaeufe zurueckschneiden, falls das Cash nicht reicht
     const cash0 = ist.values.CASH || 0;
-    const cashAfter = () => cash0 - lines.reduce((s, l) => s + (l.diffQ || 0) * (l.px || 0), 0);
+    const cashAfter = () => cash0 - lines.reduce((s, l) => s + (l.diffQ || 0) * (l.px || 0) * (l.diffQ > 0 ? 1 + SLIP : 1 - SLIP), 0);
     let guard = 0;
     while (cashAfter() < -0.005 && guard++ < 10000) {
       const buy = lines.filter((l) => l.diffQ > 0).sort((a, b) => b.diffQ * b.px - a.diffQ * a.px)[0];
       if (!buy) break; buy.diffQ -= 1;
     }
     // Gebuehren-Puffer muss gedeckt sein: notfalls ein Stueck mehr verkaufen (zuerst Kaeufe kuerzen, dann groesste Position).
-    // Toleranz 10 % des Puffers: fehlen nur ein paar Euro, lohnt keine eigene Order (der Cash-Waechter warnt rechtzeitig).
+    // Bei einem Handel voller Puffer; bei „Nur Cash auf Soll bringen“ Toleranz 10 % (fehlen nur ein paar Euro, lohnt keine
+    // eigene Order).
+    const floor = mode === 'cash' ? 0.9 : 1;
     guard = 0;
-    while (total > 0 && cashAfter() < total * reserve * 0.9 - 0.005 && guard++ < 10000) {
+    while (total > 0 && cashAfter() < total * reserve * floor - 0.005 && guard++ < 10000) {
       const buy = lines.filter((l) => l.diffQ > 0).sort((a, b) => b.diffQ * b.px - a.diffQ * a.px)[0];
       if (buy) { buy.diffQ -= 1; continue; }
       // verkauft wird die Position, die am weitesten ueber ihrem Bot-Ziel liegt
@@ -2976,8 +3000,7 @@
     }
     if (mode === 'cash') lines.forEach((l) => { l.tw = total ? ((l.q + (l.diffQ || 0)) * (l.px || 0)) / total : 0; l.want = l.tw * total; l.diffEur = l.want - l.cur; });
     const tgtCash = mode === 'cash' ? (total ? cashAfter() / total : 0) : 1 - Object.values(tgt).reduce((s, v) => s + v, 0);
-    calcState = {wf, mode, ref, lines, total, cash0, cashAfter: cashAfter(), tgtCash, missing: ist.missing, reserve};
-    return calcState;
+    return {wf, mode, ref, lines, total, cash0, cashAfter: cashAfter(), tgtCash, missing: ist.missing, reserve};
   };
 
   const save = (mut) => {
@@ -3011,12 +3034,12 @@
     const thead = t.createTHead().insertRow(); head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'n'; thead.appendChild(th); });
     const label = (tr) => [...tr.cells].forEach((td, i) => { if (i) td.dataset.label = tr.dataset.p === 'CASH' && i === 1 ? 'Betrag €' : head[i]; });
     const tb = t.createTBody();
-    PRODUCTS[wf].concat('CASH').forEach((p) => {
+    prodsOf(wf, rows).concat('CASH').forEach((p) => {
       const r = cell(rows, wf, p) || {stueck: 0, kurs_eur: null};
       const tr = tb.insertRow(); tr.dataset.p = p;
       const td0 = tr.insertCell(); td0.className = 'k';
       const pr = prices.find((x) => x.key === p);
-      td0.textContent = p === 'CASH' ? 'Cash (€)' : NAMES[p];
+      td0.textContent = p === 'CASH' ? 'Cash (€, Gebühren-Puffer)' : NAMES[p];
       const sub = document.createElement('span'); sub.className = 'sd-prod';
       const fix = PINFO[p] || [];                                        // Name/ISIN auch ohne Kursdaten
       sub.textContent = p === 'CASH' ? 'Betrag in € eintragen (darf negativ sein)'
@@ -3083,7 +3106,15 @@
       ? `Cash nicht dringend: ${num(Math.round(s.cash0), 0)} € reichen für die Zertifikategebühr noch etwa ${num(Math.floor(days), 0)} Tage. Auffüllen kannst du beim nächsten Handel; der Cash-Wächter meldet sich 2 Handelstage vorher (dafür Stand auf GitHub speichern).`
       : `Cash knapp: ${num(Math.round(s.cash0), 0)} € reichen nur noch etwa ${num(Math.max(0, Math.floor(days)), 0)} Tage – jetzt auffüllen.`; }
     if (u.textContent) el.appendChild(u);
-    if (!orders.length) { const d = document.createElement('div'); d.textContent = 'Keine Order nötig – das wikifolio entspricht dem Ziel (auf ganze Stück gerundet).'; el.appendChild(d); return; }
+    if (!orders.length) {
+      const d = document.createElement('div');
+      d.textContent = s.keep === 'low'
+        ? `Keine Order nötig. Das Cash (${pct(s.total ? s.cash0 / s.total : 0, 2)}) liegt unter dem Soll-Puffer (${pct(s.reserve, 2)}), aber über der Hälfte: dafür lohnt kein eigener Verkauf. Aufgefüllt wird beim nächsten Handel – oder früher, wenn der Cash-Wächter 2 Handelstage vorher warnt (Ziel „Nur Cash auf Soll bringen“ füllt sofort auf).`
+        : s.keep === 'high'
+          ? `Keine Order nötig. Das Cash (${pct(s.total ? s.cash0 / s.total : 0, 2)}) liegt etwas über dem Soll-Puffer (${pct(s.reserve, 2)}) – weniger als 0,3 Prozentpunkte, das zehren die Gebühren auf bzw. gleicht der nächste Handel aus.`
+          : 'Keine Order nötig – das wikifolio entspricht dem Ziel (auf ganze Stück gerundet).';
+      el.appendChild(d); return;
+    }
     orders.sort((a, b) => a.diffQ - b.diffQ).forEach((l) => {
       const d = document.createElement('div');
       const b = document.createElement('b'); b.className = l.diffQ > 0 ? 'sd-pos' : 'sd-neg';
@@ -3092,7 +3123,7 @@
       el.appendChild(d);
     });
     const d = document.createElement('div'); d.className = 'sd-note';
-    d.textContent = `Verkäufe zuerst. Cash danach ≈ ${num(Math.round(s.cashAfter), 0)} € (Ziel ${pct(s.tgtCash, s.tgtCash < 0.01 ? 2 : 1)} = ${num(Math.round(s.total * s.tgtCash), 0)} €, davon Gebühren-Puffer ${pct(s.reserve, 2)}). Spreads nicht eingerechnet.${s.ref ? ' ' + s.ref.why + '; verkauft wird, was dagegen am stärksten übergewichtet ist.' : ''}`;
+    d.textContent = `Verkäufe zuerst. Cash danach ≈ ${num(Math.round(s.cashAfter), 0)} € (Ziel ${pct(s.tgtCash, s.tgtCash < 0.01 ? 2 : 1)} = ${num(Math.round(s.total * s.tgtCash), 0)} €, davon Gebühren-Puffer ${pct(s.reserve, 2)}), vorsichtig gerechnet: Käufe 0,2 % über, Verkäufe 0,2 % unter dem Referenzkurs (Spread, Kursbewegung). Gehen die Orders zum Referenzkurs durch, bleibt etwas mehr Cash.${s.ref ? ' ' + s.ref.why + '; verkauft wird, was dagegen am stärksten übergewichtet ist.' : ''}`;
     el.appendChild(d);
   };
   dash.draw('orders', drawOrders);

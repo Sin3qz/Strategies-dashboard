@@ -678,3 +678,71 @@ Umsetzung: nur Produkt (Bot `CASH_USD` → XEON, Dashboard Signalseite und Perfo
 Entscheidungen unverändert (geprüft: 0 Abweichungen).
 
 Ausführliche Auswertung inkl. Signalwährung (USD vs. EUR), Entscheidung und offene Punkte: `studien/1xgtaa_geldmarkt_waehrung.md`.
+
+## Nachtrag 15.12.2026: Anleihe-Signal TLT oder IEF? (Invest in beiden Fällen 3x IEF)
+
+Frage: Beide Strategien halten im Anleihe-Baustein 3x IEF (3TYL, 7–10 Jahre), entscheiden aber mit TLT (20+ Jahre). Wäre IEF als
+Signal besser? Alles andere unverändert. Skripte `studien/signal1512/` (Kosten wie kalibriert: 3x S&P 3,07 %, 3x IEF 0,86 %,
+3x Nasdaq 1,65 %, 3x Gold 4,22 % p. a.; 0,1 % je Seite). Vor 2002 gibt es weder TLT noch IEF: TLT-Signal = VUSTX (Vanguard Long-Term
+Treasury), IEF-Signal = aus der 10-J.-Rendite (^TNX) nachgebildet, Gegenprobe VFITX (Vanguard Intermediate Treasury).
+
+**levTipsRegime** (Bot-Kern auf echten Daten: TLT-Variante an 5.628 Tagen identisch mit der Bot-Historie):
+
+| 1988–12/2026 | TLT (Bot) | IEF | IEF (VFITX) | | ab 10/2004 (echte Reihen) | TLT | IEF |
+|---|---|---|---|---|---|---|---|
+| CAGR | **24,67 %** | 22,37 % | 22,40 % | | CAGR | **28,89 %** | 26,81 % |
+| Sharpe | **0,740** | 0,685 | 0,685 | | Sharpe | **0,883** | 0,833 |
+| MaxDD | **−52,6 %** | −55,5 % | −58,6 % | | MaxDD | −52,6 % | −52,6 % |
+| Calmar / UPI | **0,469 / 1,17** | 0,403 / 0,91 | 0,382 / 0,86 | | Calmar / UPI | **0,549 / 1,74** | 0,509 / 1,55 |
+| längste Unterwasser-Phase | **3,7 J.** | 8,0 J. | 8,1 J. | | schlechtestes Jahr | −22,4 % | −22,7 % |
+| schlechtestes Jahr | **−22,6 %** | −35,4 % | −35,4 % | | Wechsel p. a. | 5,91 | 6,36 |
+
+Teilzeiträume (CAGR TLT / IEF): 1988–99 gleich · 2000–09 17,7 / 12,4 % · 2010–19 26,2 / 24,6 % · 2020–26 38,2 / 35,5 %.
+Jahre mit Unterschied: TLT besser in 9 (2000 +24 Pp., 2023 +28 Pp., 2015 +12 Pp., 2004 +11 Pp., 2008 +10 Pp.), IEF in 4 (max. +4 Pp.).
+Gepaarter Bootstrap IEF − TLT: Sharpe −0,055 [−0,104; −0,016], P(IEF besser) 0 % (ab 2004: −0,051, 1 %); CAGR −2,3 Pp. [−4,3; −0,6].
+Grund: TLT reagiert auf Zinsänderungen etwa doppelt so stark wie IEF und kreuzt seine SMA200 früher und eindeutiger. IEF liegt öfter
+knapp über der Linie, schaltet häufiger in den Anleihe-Zustand (8,8 % statt 6,8 % der Tage) und erwischt mehr Fehlsignale.
+→ **TLT bleibt** (deutlich und statistisch gesichert besser).
+
+Heutiges Signal (Schluss 14.12.2026): beide Varianten **3x IEF** (TLT +0,51 % über SMA200, IEF +0,51 %; TIP −0,49 % unter SMA165,
+S&P −3,14 % unter SMA265). Die IEF-Variante wäre schon seit dem Schluss vom 25.11.2026 in 3x IEF gewesen.
+
+**levGTAA** (aktuelle Regel; Monatsentscheidung November = 100 % Cash wie der Bot):
+
+| | 1988–12/2026 TLT (Bot) | IEF | IEF (VFITX) | ab 2004 TLT | IEF |
+|---|---|---|---|---|---|
+| CAGR | **29,41 %** | 28,68 % | 27,59 % | **33,80 %** | 32,64 % |
+| Vola | 33,2 % | 33,6 % | 33,5 % | 34,7 % | 35,5 % |
+| Sharpe / Sortino | **0,855 / 1,221** | 0,832 / 1,184 | 0,808 / 1,148 | **0,963 / 1,373** | 0,925 / 1,311 |
+| MaxDD | −57,1 % | −56,8 % | −56,3 % | −53,1 % | −52,8 % |
+| Calmar / UPI | 0,515 / 1,25 | 0,505 / 1,23 | 0,490 / 1,07 | 0,636 / 1,61 | 0,618 / 1,54 |
+| schlechtestes Jahr | −49,1 % | −45,9 % | −43,3 % | −30,3 % | −30,3 % |
+| positive Monate | 61,8 % | 60,9 % | 60,7 % | 62,3 % | 61,6 % |
+
+Mittel über 21 Entscheidungstage je Monat: Sharpe 0,781 vs. 0,786 (1988+), 0,867 vs. 0,865 (2004+); IEF besser an 13 bzw. 8 von 21.
+Ohne Bitcoin: 20,8 vs. 20,9 % CAGR. Jahre: TLT besser in 16, IEF in 15 (Vorsprung TLT vor allem 2020: +77 Pp.).
+Bootstrap IEF − TLT: Sharpe −0,022 [−0,081; +0,025], P(IEF besser) 26 % (ab 2004: 25 %). Anleihe-Gewicht in 20 % der Monate verschieden.
+→ **Gleichwertig, kein belastbarer Unterschied; TLT bleibt** (wie Runde 33). Ein Wechsel würde nur Datenrauschen folgen.
+
+## Nachtrag 15.12.2026 (2): Cash-Puffer mit Cash-Wächter, Rechner ohne Hin-und-her
+
+Anlass: Kauf 3x IEF in LevTipsRegime (aus XEON), danach 0,77 % Cash statt des Solls 1,00 %; der Rechner wollte sofort 3 Stück
+zurückverkaufen. Ursache: Der Rechner plante den Kauf zum Referenzkurs; Spread und Kursbewegung bis zur Ausführung (hier rund 0,2 %
+des Kaufs) gingen voll zu Lasten des Puffers, und schon 10 % unter dem Soll verlangte er eine eigene Verkaufsorder.
+
+Simulation levTipsRegime (Bot-Regel, Gebühren wie bei wikifolio täglich aus dem Cash; `cashsim.py`), ab 10/2004:
+
+| Puffer beim Auffüllen | nur bei Signalwechsel auffüllen: Episoden mit Cash < 0 | mit Cash-Wächter: Cash < 0 | Wächter-Auffüllungen p. a. | Ø Cash |
+|---|---|---|---|---|
+| fest 0,5 % | 21 | 0 | 5,3 | 0,37 % |
+| fest 0,75 % | 18 | 0 | 2,4 | 0,56 % |
+| fest 1 % | 14 | 0 | 1,7 | 0,76 % |
+| Regel (an der HWM 1 %, darunter weniger) | 27 | 0 | 3,2 | 0,46 % |
+| fest 1,5 % | 9 | 0 | 0,8 | 1,16 % |
+
+(1988+: mit Wächter bei festem Puffer nie negativ, mit der Regel an einem einzigen Tag knapp unter 0.) Ohne Wächter reicht kein Puffer – levTipsRegime handelt oft monatelang nicht. Mit Wächter
+(warnt 2 Handelstage vorher) entscheidet der Puffer nur, wie oft eine kleine Extra-Order nötig wird. Start an der HWM in 3x IEF:
+mit 0,77 % meldet sich der Wächter in 15 % der Fälle vor dem nächsten Wechsel, mit 1 % in 12 % (im Markt-Zustand 52 % vs. 39 %).
+→ Regel bleibt (Soll an der HWM 1 %), aber: **keine eigene Order nur fürs Cash, solange es zwischen der Hälfte des Solls und
+Soll + 0,3 Pp. liegt**; aufgefüllt wird beim nächsten Handel oder wenn der Wächter warnt. Käufe plant der Rechner jetzt mit
+0,2 % Spread-Reserve (Käufe +0,2 %, Verkäufe −0,2 %), damit der Puffer nach der Ausführung steht. levGTAA füllt ohnehin jeden Monat auf.
