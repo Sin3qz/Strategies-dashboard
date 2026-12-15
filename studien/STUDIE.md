@@ -746,3 +746,31 @@ mit 0,77 % meldet sich der Wächter in 15 % der Fälle vor dem nächsten Wechsel
 → Regel bleibt (Soll an der HWM 1 %), aber: **keine eigene Order nur fürs Cash, solange es zwischen der Hälfte des Solls und
 Soll + 0,3 Pp. liegt**; aufgefüllt wird beim nächsten Handel oder wenn der Wächter warnt. Käufe plant der Rechner jetzt mit
 0,2 % Spread-Reserve (Käufe +0,2 %, Verkäufe −0,2 %), damit der Puffer nach der Ausführung steht. levGTAA füllt ohnehin jeden Monat auf.
+
+## Nachtrag 15.12.2026 (3): levTipsRegime – Cooldown nur in eine Richtung?
+
+Vorschlag aus der Community: Abstieg auf der Risikoleiter (Markt → 3x IEF → Cash) jederzeit erlauben, nur der Aufstieg hält die
+10-Tage-Sperre ein. Getestet gegen den Bot (Sperre in beide Richtungen), die Umkehrung (nur Abstieg gesperrt) und ohne Sperre;
+alles andere wie der Bot (265/165/TLT-200, Signal Schluss d, Handel d+1, 0,1 % je Seite, 3x S&P 3,07 %, 3x IEF 0,86 % Restkosten).
+Prüfung: die Sperre in beide Richtungen ist an allen 10.569 Tagen identisch mit `levspybits.machine`. Skripte `studien/signal1512/coolasym.py`, `coolrob.py`.
+Ein Wechsel während der Sperre startet sie neu (Gegenprobe ohne Neustart: gleiche Aussage).
+
+| 04/1987–12/2026 | beidseitig (Bot) | nur Aufstieg gesperrt | nur Abstieg gesperrt | ohne Sperre |
+|---|---|---|---|---|
+| CAGR | **23,63 %** | 21,26 % | 20,94 % | 19,81 % |
+| Vola | 33,2 % | **31,2 %** | 36,6 % | 33,3 % |
+| Sharpe / Sortino | **0,716 / 1,010** | 0,679 / 0,947 | 0,624 / 0,861 | 0,621 / 0,861 |
+| MaxDD | **−52,6 %** (12/24–04/25) | −55,2 % (04/10–06/12) | −68,4 % (Corona) | −61,9 % |
+| Calmar / UPI | **0,449 / 1,09** | 0,385 / 1,00 | 0,306 / 0,80 | 0,320 / 0,72 |
+| schlechtestes Jahr | **−22,6 %** | −30,6 % | −32,3 % | −37,3 % |
+| Wechsel p. a. / binnen 10 Tagen zurück | 5,3 / 0 | 6,9 / 73 | 6,9 / 88 | 12,3 / 351 |
+
+Ab 10/2004 (echte Reihen): Bot 28,89 % / Sharpe 0,883 / −52,6 %; nur Aufstieg gesperrt 21,62 % / 0,734 / −55,2 %; nur Abstieg gesperrt
+24,78 % / 0,737 / −68,4 %. Bootstrap (nur Aufstieg gesperrt minus Bot): Sharpe −0,036, P(besser) 22 % ab 1987; −0,150, P 0 % ab 2004.
+Teilzeiträume (CAGR Bot / nur Aufstieg): 1987–99 19,0 / 22,8 % · 2000–09 17,7 / 16,9 % · 2010–19 26,2 / 20,1 % · 2020–26 38,2 / 26,7 %.
+Krisen: hilft in langsamen Bärenmärkten (Dotcom 2000–02 −13,8 statt −38,3 %, Crash 1987 +1,7 statt −7,9 %, 2022 +3,5 statt −2,2 %),
+gleich bei schnellen Crashs (Corona −18,6 %, Zoll 2025 −45 bis −48 % in allen Varianten), kostet in V-Erholungen (2020 −45 Pp., 2023 −41 Pp.):
+Nach einem Aufstieg kippt das Signal oft schon am nächsten Tag zurück, der Abstieg ist erlaubt, danach ist der Wiedereinstieg 10 Tage gesperrt.
+Robust: bei 0,2 und 0,3 % Kosten, mit den alten Linien 280/220 und bei Sperren von 10, 15 und 20 Tagen liegt der Bot vorn; nur bei sehr
+kurzer Sperre (3–5 Tage) ist „nur Aufstieg gesperrt“ etwas besser, aber beide bleiben dort unter dem Bot mit 10 Tagen.
+→ **Sperre in beide Richtungen bleibt.**
