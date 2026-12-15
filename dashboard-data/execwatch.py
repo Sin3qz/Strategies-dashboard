@@ -128,8 +128,10 @@ def check(out_dir, now=None):
         row.update(ist={b: round(v, 4) for b, v in ist.items()}, gap=round(gap, 4))
         sd = f"{stand:%d.%m.%Y}" if stand else "unbekannt"
         if gap <= LIMIT:
+            pp = f"{gap * 100:.1f}".replace(".", ",")
             row.update(status="ok", detail=f"Gespeicherter Stand ({sd}) entspricht dem Bot-Soll"
-                       + (f" nach dem Bot-Handel vom {t:%d.%m.%Y}" if t else "") + f" (Umschichtungsbedarf {gap * 100:.0f} Prozentpunkte).")
+                       + (f" nach dem Bot-Handel vom {t:%d.%m.%Y}" if t else "")
+                       + (f" (Abweichung {pp} Prozentpunkte: Gebühren-Puffer und Rundung auf ganze Stück)." if gap >= 0.0005 else "."))
         elif not due:
             row.update(status="pending", detail=f"Bot-Handel am {t:%d.%m.%Y} fällig: {gap * 100:.0f} Prozentpunkte umschichten "
                        f"(Soll {fmt(soll)}; gespeichert {fmt(ist)}). Danach im Rechner speichern.")
