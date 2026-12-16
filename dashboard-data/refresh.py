@@ -424,6 +424,9 @@ def wikifolio(key, meta):
         except AttributeError:
             return None
     investable = bool(cert.get("isin"))
+
+    def crit(name, sub):                                 # Emissionskriterien: nach der Emission evtl. nicht mehr ausgewiesen
+        return (cert.get(name) or {}).get(sub)
     row = {
         "key": key, "name": wf["shortDescription"], "symbol": md["symbol"]["value"], "strategy": meta["strategy"],
         "url": f"https://www.wikifolio.com/de/de/w/{meta['symbol']}",
@@ -442,14 +445,45 @@ def wikifolio(key, meta):
         "high_watermark": md["highWatermark"]["value"], "price": data["structuredData"]["price"],
         "watchlistings": rank(perf, "Watchlistings"), "rank_place": rank(perf, "wikifolio Rangliste"),
         "status": "Investierbar" if investable else "Vorschau", "isin": cert.get("isin"),
-        "test_days": cert["testPhaseDays"]["currentValue"], "test_days_req": cert["testPhaseDays"]["requiredValue"],
-        "reservations": cert["buyingInterests"]["currentValue"], "reservations_req": cert["buyingInterests"]["requiredValue"],
-        "capital_eur": cert["reservedCapital"]["currentValue"], "capital_req_eur": cert["reservedCapital"]["requiredValue"],
+        "test_days": crit("testPhaseDays", "currentValue"), "test_days_req": crit("testPhaseDays", "requiredValue"),
+        "reservations": crit("buyingInterests", "currentValue"), "reservations_req": crit("buyingInterests", "requiredValue"),
+        "capital_eur": crit("reservedCapital", "currentValue"), "capital_req_eur": crit("reservedCapital", "requiredValue"),
         "fee_cert": wf["dailyFee"], "fee_perf": wf["performanceFee"],
         "bt_cagr": meta["bt_cagr"], "bt_maxdd": meta["bt_maxdd"], "bt_sortino": meta["bt_sortino"], "bt_label": meta["bt_label"],
         "asOf": NOW.date().isoformat(),
     }
     assert row["trader"] == "Sineqz" and row["price"] and row["price"] > 0, f"{key}: unerwartete wikifolio-Daten"
+    return row
+
+
+MANUAL = os.path.join(HERE, "wf_manual.json")
+
+
+def apply_manual(row):
+    """Vom Trader bestätigte Fakten (wf_manual.json), solange der Abruf sie nicht liefert – z. B. die Emission, wenn
+    wikifolio.com den Abruf sperrt. Abgerufene Werte haben Vorrang: ist das wikifolio laut Abruf investierbar (ISIN da),
+    bleibt der Abruf maßgeblich und nur leere Felder werden ergänzt."""
+    try:
+        with open(MANUAL, encoding="utf-8") as f:
+            man = json.load(f).get(row.get("key")) or {}
+    except (OSError, ValueError):
+        return row
+    before = set((row.get("manual") or {}).get("fields") or [])       # schon früher ergänzt (Zeile aus dem letzten Stand)
+    row = {k: v for k, v in row.items() if k != "manual"}
+    fetched_inv = row.get("status") == "Investierbar" and row.get("isin") and "isin" not in before
+    used = []
+    for k in ("status", "emission", "isin"):
+        v = man.get(k)
+        if not v:
+            continue
+        if row.get(k) == v:
+            if k in before:
+                used.append(k)
+            continue
+        if (k == "status" and not fetched_inv) or row.get(k) in (None, ""):
+            row[k] = v; used.append(k)
+    if used:
+        row["manual"] = {"fields": used, "note": man.get("note") or "laut Trader"}
     return row
 
 
@@ -499,6 +533,7 @@ def wikifolios(only=None):
                 rows.append(prev[k])
     if not rows:
         raise RuntimeError("kein wikifolio ladbar")
+    rows = [apply_manual(r) for r in rows]
     wjson("wikifolios.json", rows)
     cols = ["date", "key", "price", "perf_since_start", "max_loss", "reservations", "capital_eur", "watchlistings", "invested",
             "high_watermark"]

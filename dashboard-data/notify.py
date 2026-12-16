@@ -169,7 +169,8 @@ def run(out_dir, now=None):
         wfs = []
     for w in wfs:
         k = "wf_" + w["key"]
-        if state.get(k) and state[k] != w["status"] and w["status"] == "Investierbar":
+        by_hand = "status" in ((w.get("manual") or {}).get("fields") or [])   # selbst eingetragen (wf_manual.json): kein Push
+        if state.get(k) and state[k] != w["status"] and w["status"] == "Investierbar" and not by_hand:
             msgs.append((f"wikifolio {w['name']} ist investierbar", f"{w['name']} ({w['symbol']}) ist jetzt investierbar.\n{w['url']}"))
         state[k] = w["status"]
     msgs += tracking_alerts(out_dir, state)

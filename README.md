@@ -44,7 +44,9 @@ Oben auf jeder Seite zeigt ein Punkt den Datenstatus (grün = alles aktuell, gel
 4. zweiter Durchgang für ausgefallene Quellen nach 150 s; Ausnahme wikifolio.com: lehnt die Seite den automatischen
    Abruf ab (Bot-Schutz), wird nicht wiederholt und im normalen wikifolio-Takt (unten) neu versucht. Bis dahin zeigen die
    wikifolio-Karten ein gelbes Badge „Stand TT.MM.“, die Statuszeile nennt Grund und nächsten Abruf, und der Vergleich
-   wikifolio vs. Bot-Soll nimmt das Bot-Soll vom Stichtag der wikifolio-Kennzahlen,
+   wikifolio vs. Bot-Soll nimmt das Bot-Soll vom Stichtag der wikifolio-Kennzahlen. Was der Abruf in dieser Zeit nicht
+   liefern kann (Status „investierbar“, Emissionsdatum, ISIN), trägt der Trader in `dashboard-data/wf_manual.json` ein;
+   sobald der Abruf wieder geht, haben dessen Werte Vorrang und die Datei ergänzt nur noch leere Felder,
 5. bricht der ganze Lauf ab, Neustart nach 5 Minuten (GitHub schickt bei endgültigem Fehlschlag eine E-Mail); der Neustart
    zählt nicht als weiterer gestörter Lauf,
 6. nächster stündlicher Lauf; nach 3 gestörten Läufen in Folge ein ntfy-Push mit dem Grund, nach der Erholung ein zweiter,
