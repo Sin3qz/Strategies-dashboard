@@ -1534,7 +1534,8 @@
   dash.draw('critword', (el) => {
     const rows = rowsOf('wikifolios'), w = rows && rows.find((r) => r.key === el.dataset.key);
     if (!w) { el.textContent = '—'; return; }
-    const n = critN(w);
+    const n = critN(w), blk = el.closest('.sd-block');
+    if (blk) blk.hidden = w.status === 'Investierbar';      // nach der Emission erledigt
     el.textContent = `${n} von 3 Kriterien erfüllt` + (n === 3 && w.status !== 'Investierbar' ? ' – Emission beantragt bzw. ausstehend (wikifolio prüft, dauert einige Wochen)' : '');
   });
 
@@ -2031,9 +2032,11 @@
     const miss = Object.keys(WF_FIELDS).filter((f) => w[f] == null || w[f] === '').map((f) => WF_FIELDS[f]);
     el.textContent = miss.length ? `noch nicht ausgewiesen: ${miss.join(', ')}` : '';
   });
-  dash.draw('wfisin', (el) => {
+  dash.draw('wfisin', (el) => {                         // nach der Emission: Datum und ISIN in der Kopfzeile
     const w = wfRow(el.dataset.key);
-    el.textContent = w && w.isin ? `ISIN ${w.isin}` : 'ISIN folgt mit der Emission';
+    const inv = w && w.status === 'Investierbar';
+    el.textContent = !w ? '' : inv ? `investierbar${w.emission ? ` seit ${deDate(w.emission)}` : ''}${w.isin ? ` · ISIN ${w.isin}` : ''}` : 'ISIN folgt mit der Emission';
+    el.title = inv && w.manual ? `${w.manual.note} – vom Trader eingetragen, weil wikifolio.com den automatischen Abruf derzeit sperrt` : '';
   });
 
   dash.draw('tipschips', (el) => {
@@ -3101,7 +3104,7 @@
     const burn = Number(w.fee_cert || 0.0095) / 365 * s.total, days = burn > 0 ? s.cash0 / burn : null;
     const emi = window.sdCritN && window.sdCritN(w) === 3 && w.status !== 'Investierbar';
     const u = document.createElement('div');
-    if (s.cash0 < 0) { u.className = 'sd-warn'; u.textContent = `Cash negativ (${num(Math.round(s.cash0), 0)} €): ausgleichen${emi ? ' – im Emissionsprozess darf das Cash nicht negativ sein' : ''}.`; }
+    if (s.cash0 < 0) { u.className = 'sd-warn'; u.textContent = `Cash negativ (${num(Math.round(s.cash0), 0)} €): ausgleichen${emi ? ' – im Emissionsprozess darf das Cash nicht negativ sein' : w.status === 'Investierbar' ? ' – im investierbaren wikifolio binnen 7 Tagen' : ''}.`; }
     else if (days != null) { u.className = 'sd-note'; u.textContent = days > 5
       ? `Cash nicht dringend: ${num(Math.round(s.cash0), 0)} € reichen für die Zertifikategebühr noch etwa ${num(Math.floor(days), 0)} Tage. Auffüllen kannst du beim nächsten Handel; der Cash-Wächter meldet sich 2 Handelstage vorher (dafür Stand auf GitHub speichern).`
       : `Cash knapp: ${num(Math.round(s.cash0), 0)} € reichen nur noch etwa ${num(Math.max(0, Math.floor(days)), 0)} Tage – jetzt auffüllen.`; }

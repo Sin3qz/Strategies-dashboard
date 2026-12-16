@@ -223,6 +223,36 @@ class WikifolioInterval(unittest.TestCase):
         self.assertEqual(R.wf_due(None, self.at(3, 0)), (True, None))
 
 
+class ManualFacts(unittest.TestCase):
+    """wf_manual.json: ergänzt Status/Emission, solange der Abruf gesperrt ist; ein erfolgreicher Abruf hat Vorrang."""
+    MAN = {"levgtaa": {"status": "Investierbar", "emission": "2026-12-15", "isin": None, "note": "laut Trader"}}
+
+    def run_with(self, row):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(self.MAN, f)
+            with mock.patch.object(R, "MANUAL", p):
+                return R.apply_manual(row)
+
+    def test_fills_while_blocked_and_is_stable(self):
+        old = {"key": "levgtaa", "status": "Vorschau", "isin": None, "emission": None}
+        a = self.run_with(old)
+        self.assertEqual((a["status"], a["emission"], a["manual"]["fields"]), ("Investierbar", "2026-12-15", ["status", "emission"]))
+        self.assertEqual(self.run_with(a), a)                    # nächster Lauf mit diesem Stand: unverändert
+
+    def test_fetched_wins(self):
+        got = {"key": "levgtaa", "status": "Investierbar", "isin": "DE000TEST0001", "emission": "2026-12-14"}
+        self.assertEqual(self.run_with(got), got)
+        got2 = {**got, "emission": None}
+        b = self.run_with(got2)
+        self.assertEqual((b["emission"], b["manual"]["fields"]), ("2026-12-15", ["emission"]))
+
+    def test_other_key_untouched(self):
+        row = {"key": "levtipsregime", "status": "Vorschau"}
+        self.assertEqual(self.run_with(row), row)
+
+
 class Preview(unittest.TestCase):
     def test_preview_once_on_decision_day(self):
         with tempfile.TemporaryDirectory() as d:

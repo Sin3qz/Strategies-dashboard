@@ -1,0 +1,5 @@
+{
+  "_hinweis": "Vom Trader bestätigte Fakten, solange wikifolio.com den automatischen Abruf sperrt (seit 08.12.2026). Der Abruf hat Vorrang, sobald er wieder geht. ISIN eintragen, sobald bekannt (sonst null).",
+  "levgtaa": {"status": "Investierbar", "emission": "2026-12-15", "isin": null, "note": "Emission am 15.12.2026 laut Trader"},
+  "levtipsregime": {"status": "Investierbar", "emission": "2026-12-15", "isin": null, "note": "Emission am 15.12.2026 laut Trader"}
+}
