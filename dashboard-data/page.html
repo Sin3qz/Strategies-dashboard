@@ -2243,7 +2243,7 @@
     if (!r) { el.textContent = 'ab dem nächsten Lauf'; return; }
     const dot = document.createElement('span'); dot.className = 'sd-dot';
     dot.style.background = r.level === 'ok' ? dash.colors[5] : ['warn', 'below'].includes(r.level) ? 'var(--color-warn)' : r.level === 'neg' ? 'var(--color-bad)' : 'var(--color-fg-muted)';
-    el.append(dot, {ok: 'reicht', below: 'unter Soll – beim nächsten Handel auffüllen', warn: 'bald leer – jetzt auffüllen', neg: 'negativ – jetzt auffüllen', unknown: 'unbekannt – bitte eintragen'}[r.level] || r.level);
+    el.append(dot, {ok: 'reicht', below: r.cash != null && r.target && r.cash < r.target / 2 ? 'unter halbem Soll – bei Gelegenheit auffüllen' : 'unter Soll – beim nächsten Handel auffüllen', warn: 'bald leer – jetzt auffüllen', neg: 'negativ – jetzt auffüllen', unknown: 'unbekannt – bitte eintragen'}[r.level] || r.level);
   });
   dash.draw('cwtext', (el) => {
     const r = cwRow(el);

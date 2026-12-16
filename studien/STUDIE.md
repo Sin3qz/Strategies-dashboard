@@ -699,7 +699,7 @@ Treasury), IEF-Signal = aus der 10-J.-Rendite (^TNX) nachgebildet, Gegenprobe VF
 
 Teilzeiträume (CAGR TLT / IEF): 1988–99 gleich · 2000–09 17,7 / 12,4 % · 2010–19 26,2 / 24,6 % · 2020–26 38,2 / 35,5 %.
 Jahre mit Unterschied: TLT besser in 9 (2000 +24 Pp., 2023 +28 Pp., 2015 +12 Pp., 2004 +11 Pp., 2008 +10 Pp.), IEF in 4 (max. +4 Pp.).
-Gepaarter Bootstrap IEF − TLT: Sharpe −0,055 [−0,104; −0,016], P(IEF besser) 0 % (ab 2004: −0,051, 1 %); CAGR −2,3 Pp. [−4,3; −0,6].
+Gepaarter Bootstrap IEF − TLT: Sharpe −0,055 [−0,104; −0,016], P(IEF besser) 0,15 % = 3 von 2.000 Ziehungen (ab 2004: −0,051, 0,95 %); CAGR −2,3 Pp. [−4,3; −0,6].
 Grund: TLT reagiert auf Zinsänderungen etwa doppelt so stark wie IEF und kreuzt seine SMA200 früher und eindeutiger. IEF liegt öfter
 knapp über der Linie, schaltet häufiger in den Anleihe-Zustand (8,8 % statt 6,8 % der Tage) und erwischt mehr Fehlsignale.
 → **TLT bleibt** (deutlich und statistisch gesichert besser).
@@ -771,6 +771,9 @@ Teilzeiträume (CAGR Bot / nur Aufstieg): 1987–99 19,0 / 22,8 % · 2000–09 1
 Krisen: hilft in langsamen Bärenmärkten (Dotcom 2000–02 −13,8 statt −38,3 %, Crash 1987 +1,7 statt −7,9 %, 2022 +3,5 statt −2,2 %),
 gleich bei schnellen Crashs (Corona −18,6 %, Zoll 2025 −45 bis −48 % in allen Varianten), kostet in V-Erholungen (2020 −45 Pp., 2023 −41 Pp.):
 Nach einem Aufstieg kippt das Signal oft schon am nächsten Tag zurück, der Abstieg ist erlaubt, danach ist der Wiedereinstieg 10 Tage gesperrt.
-Robust: bei 0,2 und 0,3 % Kosten, mit den alten Linien 280/220 und bei Sperren von 10, 15 und 20 Tagen liegt der Bot vorn; nur bei sehr
-kurzer Sperre (3–5 Tage) ist „nur Aufstieg gesperrt“ etwas besser, aber beide bleiben dort unter dem Bot mit 10 Tagen.
+Robust: bei 0,2 und 0,3 % Kosten und mit den alten Linien 280/220 liegt der Bot vorn. Sperrlänge (ab 1987, Bot / nur Aufstieg gesperrt):
+10 Tage Sharpe 0,716 / 0,679; 15 Tage 0,729 / 0,729 (CAGR 23,8 / 22,6 %, MaxDD −56,9 / −53,8 %); 20 Tage 0,688 / 0,680 (MaxDD −54,4 / −49,9 %);
+3–5 Tage ist „nur Aufstieg gesperrt“ etwas besser (0,659 / 0,715 gegen 0,628 / 0,685), bleibt aber unter dem Bot mit 10 Tagen.
+Ab 2004 liegt der Bot bei 10–20 Tagen bei CAGR und Sharpe vorn. Bei längerer Sperre hat die Yoshika-Variante also teils den etwas
+kleineren MaxDD, kostet aber immer Rendite; bei der tatsächlich genutzten Sperre von 10 Tagen ist sie in allen Kennzahlen außer der Vola schlechter.
 → **Sperre in beide Richtungen bleibt.**
