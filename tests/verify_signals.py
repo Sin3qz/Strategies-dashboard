@@ -125,6 +125,25 @@ h['date'] = pd.to_datetime(h['date'].astype(str).str[:10])
 C = h.pivot_table(index='date', columns='symbol', values='adjclose' if 'adjclose' in h else 'close')
 EX = {m: D[m][2] for m in D}
 
+# Xetra (EMU Value): Yahoo trägt den Tagesschluss in der Historie erst am Folgetag nach (am Wochenende teils erst
+# montags). Der Bot ergänzt ihn dann aus der Kursabfrage (runner._quote_fill) – hier dieselbe Regel, unabhängig abgefragt.
+AW_NOTE = None
+_aw_day = pd.Timestamp(EX["1xgtaa"]["today"]["date"])
+_aw = C["AW1T.DE"].dropna() if "AW1T.DE" in C else pd.Series(dtype=float)
+if len(_aw) and _aw.index[-1] < _aw_day:
+    try:
+        q = (Ticker("AW1T.DE").price or {}).get("AW1T.DE") or {}
+        qd = pd.Timestamp(str(q.get("regularMarketTime"))[:10]) if isinstance(q, dict) and q.get("regularMarketTime") else None
+        if qd == _aw_day and q.get("marketState") != "REGULAR" and float(q.get("regularMarketPrice") or 0) > 0:
+            C.loc[_aw_day, "AW1T.DE"] = float(q["regularMarketPrice"])
+            C = C.sort_index()
+            AW_NOTE = f"Xetra-Schluss {_aw_day:%d.%m.} aus der Kursabfrage ergänzt (wie der Bot)"
+        else:
+            AW_NOTE = "skip"
+    except Exception as e:
+        print("Kursabfrage AW1T.DE nicht möglich:", e)
+        AW_NOTE = "skip"
+
 
 def cmp(lab, mine, dash, tol=2e-4, rel=False):
     if dash is None:
@@ -180,7 +199,13 @@ aw, fx = ser("AW1T.DE", t["date"]), ser("EURUSD=X", t["date"])
 aw = aw.reindex(nyse.union(aw.index)).ffill().reindex(nyse)
 fx = fx.reindex(nyse.union(fx.index)).ffill().reindex(nyse)
 mine = {}
+if AW_NOTE and AW_NOTE != "skip":
+    say(f"Hinweis: {AW_NOTE}")
 for r in t["rows"]:
+    if r["ticker"] == "AW1T.DE" and AW_NOTE == "skip":     # Schluss fehlt in der Historie und ist nicht abfragbar
+        say(f"--  AW1T.DE übersprungen: Xetra-Schluss {_aw_day:%d.%m.} fehlt noch in der Yahoo-Historie (Bot ergänzt ihn aus der Kursabfrage)")
+        mine[r["ticker"]] = r["mom"]
+        continue
     s = (aw * fx).dropna() if r["ticker"] == "AW1T.DE" else ser(r["ticker"], t["date"]).reindex(nyse).ffill()
     rr = {m: s.iloc[-1] / s.iloc[-1 - 21 * m] - 1 for m in (1, 3, 6, 12)}
     mom = sum(rr.values())
