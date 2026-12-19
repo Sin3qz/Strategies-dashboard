@@ -787,6 +787,10 @@ def us_closes():
     return c.get("last_close"), c.get("next_close")
 
 
+PC_WHY = {"TimeoutError": "keine Antwort, Zeitüberschreitung", "HTTPError": "Fehlerantwort der Seite",
+          "URLError": "keine Verbindung", "RuntimeError": "keine Kurse geliefert"}
+
+
 def price_check(seen, sent):
     """Kursabgleich mit zweiter Quelle (pricecheck.py) -> price_check.json, Datenstatus, ntfy je neuer Abweichung."""
     import pricecheck as PC
@@ -796,7 +800,16 @@ def price_check(seen, sent):
     rows = PC.check(dt.date.fromisoformat(cal["last_close"]))
     wjson("price_check.json", rows)
     st, det = PC.summary(rows)
+    unr = [r for r in rows if r["status"] == "unreachable"]
+    since = None
+    if unr:                                         # seit wann und warum? (z. B. Sperre durch die Seite = Zeitüberschreitung)
+        since = PREV_HEALTH.get("pricecheck", {}).get("unr_since") or NOW.isoformat(timespec="minutes")
+        why = sorted({str(r.get("note", "")).rsplit("(", 1)[-1].rstrip(")") for r in unr})
+        det += (f" (seit {dt.datetime.fromisoformat(since):%d.%m. %H:%M} Uhr; "
+                + ", ".join(PC_WHY.get(w, w) for w in why) + ")")
     mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", st, det, "Nasdaq.com / Coinbase", 1, cal["last_close"])
+    if since:
+        HEALTH["pricecheck"]["unr_since"] = since
     for r in rows:
         alerts = [(f"px_{r['ticker']}_{b['date']}", f"Yahoo {b['dev'] * 100:+.2f} % gegenüber {r['source']} am "
                    f"{dt.date.fromisoformat(b['date']):%d.%m.%Y}") for b in r.get("recent_bad") or []]
