@@ -11,6 +11,9 @@ Handelstage jedes Signalwerts:
     Kontraktwechsel) -> 1,2 % bzw. 4 %; die Näherung erkennt also nur grobe Fehler (falsche Stelle, eingefrorener Kurs
     an einem bewegten Tag, fehlender Tag);
   - ^BSESN (Sensex) und AW1T.DE (Xetra) haben keine frei abrufbare zweite Quelle: nur Prüfung, ob der Kurs aktuell ist.
+Seit 12/2026 rechnen levGTAA und MR-Rebound Nasdaq mit QQQ und India mit INDA (mit Ausschüttungen); ^NDX und ^BSESN
+sind dort nur noch Ersatzreihen (Rückfallebene im Bot) und bleiben deshalb im Abgleich. Ob die Dividendenbereinigung
+von QQQ stimmt, prüft der Bot selbst gegen ^NDX (common.guard_tr); hier geht es um den Schlusskurs.
 Ergebnis in data/price_check.json und als Zeile „Kursabgleich (2. Quelle)“ im Datenstatus; refresh.py meldet eine
 Abweichung per ntfy (einmal je Wert und Tag).
 """
@@ -25,20 +28,21 @@ ALERT_DAYS = 3         # Push nur für Abweichungen an den letzten 3 verglichene
 # Yahoo-Ticker -> (Name, verwendet von, Art, zweite Quelle, Symbol dort, Toleranz)
 #   Art „close“ = Schlusskurse vergleichen, „ret“ = Tagesrenditen vergleichen (Näherung), None = keine zweite Quelle
 SIGNALS = {
-    "^NDX": ("Nasdaq 100", "levGTAA, MR-Rebound", "close", "nasdaq", ("NDX", "index"), 0.005),
+    "^NDX": ("Nasdaq 100 Index", "Ersatzreihe levGTAA, MR-Rebound", "close", "nasdaq", ("NDX", "index"), 0.005),
     "BTC-USD": ("Bitcoin", "levGTAA", "close", "coinbase", "BTC-USD", 0.01),
     "TLT": ("US-Treasury 20y+", "levGTAA, levTipsRegime, MR-Rebound", "close", "nasdaq", ("TLT", "etf"), 0.005),
     "GC=F": ("Gold-Future", "levGTAA", "ret", "nasdaq", ("GLD", "etf"), 0.04),
     "^SP500TR": ("S&P 500 Total Return", "levTipsRegime", "ret", "nasdaq", ("SPY", "etf"), 0.012),
     "TIP": ("US-TIPS", "levTipsRegime", "close", "nasdaq", ("TIP", "etf"), 0.005),
-    "QQQ": ("Nasdaq 100", "1xGTAA", "close", "nasdaq", ("QQQ", "etf"), 0.005),
+    "QQQ": ("Nasdaq 100", "levGTAA, MR-Rebound, 1xGTAA", "close", "nasdaq", ("QQQ", "etf"), 0.005),
     "EEMS": ("EM Small Caps", "1xGTAA", "close", "nasdaq", ("EEMS", "etf"), 0.005),
     "IEF": ("US-Treasury 7-10y", "1xGTAA", "close", "nasdaq", ("IEF", "etf"), 0.005),
     "GLD": ("Gold", "1xGTAA", "close", "nasdaq", ("GLD", "etf"), 0.005),
     "DBC": ("Rohstoffe", "1xGTAA", "close", "nasdaq", ("DBC", "etf"), 0.005),
     "BIL": ("T-Bills", "1xGTAA", "close", "nasdaq", ("BIL", "etf"), 0.005),
     "EEM": ("Schwellenländer", "MR-Rebound", "close", "nasdaq", ("EEM", "etf"), 0.005),
-    "^BSESN": ("Sensex Indien", "MR-Rebound", None, None, None, None),
+    "INDA": ("MSCI India", "MR-Rebound", "close", "nasdaq", ("INDA", "etf"), 0.005),
+    "^BSESN": ("Sensex Indien", "Ersatzreihe MR-Rebound", None, None, None, None),
     "AW1T.DE": ("MSCI EMU Value", "1xGTAA", None, None, None, None),
 }
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
