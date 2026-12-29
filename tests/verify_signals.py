@@ -196,8 +196,10 @@ say("### 1xGTAA")
 t = EX["1xgtaa"]["today"]
 nyse = ser("QQQ", t["date"]).index
 aw, fx = ser("AW1T.DE", t["date"]), ser("EURUSD=X", t["date"])
+# wie der Bot (runner._load_raw): erst an Xetra-Tagen in USD umrechnen, dann auf NYSE-Tage fortschreiben.
+# Sonst rechnet ein Xetra-Feiertag mit NYSE-Handel (z. B. 24.12.) mit einem anderen Wechselkurs.
+aw = (aw * fx.reindex(aw.index).ffill()).dropna()
 aw = aw.reindex(nyse.union(aw.index)).ffill().reindex(nyse)
-fx = fx.reindex(nyse.union(fx.index)).ffill().reindex(nyse)
 mine = {}
 if AW_NOTE and AW_NOTE != "skip":
     say(f"Hinweis: {AW_NOTE}")
@@ -206,7 +208,7 @@ for r in t["rows"]:
         say(f"--  AW1T.DE übersprungen: Xetra-Schluss {_aw_day:%d.%m.} fehlt noch in der Yahoo-Historie (Bot ergänzt ihn aus der Kursabfrage)")
         mine[r["ticker"]] = r["mom"]
         continue
-    s = (aw * fx).dropna() if r["ticker"] == "AW1T.DE" else ser(r["ticker"], t["date"]).reindex(nyse).ffill()
+    s = aw.dropna() if r["ticker"] == "AW1T.DE" else ser(r["ticker"], t["date"]).reindex(nyse).ffill()
     rr = {m: s.iloc[-1] / s.iloc[-1 - 21 * m] - 1 for m in (1, 3, 6, 12)}
     mom = sum(rr.values())
     for m in (1, 3, 6, 12):
