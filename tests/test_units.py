@@ -70,7 +70,7 @@ class PriceCheck(unittest.TestCase):
         self.assertFalse(rows["^BSESN"]["stale"])
         st, txt = PC.summary(list(rows.values()))
         self.assertEqual(st, "ok")
-        self.assertTrue(txt.startswith("13 Werte gleich"), txt)
+        self.assertTrue(txt.startswith("14 Werte gleich"), txt)
 
     def test_deviation_and_alert_window(self):
         d, px, nas, btc = self.base()
@@ -129,7 +129,7 @@ class PriceCheck(unittest.TestCase):
         st, txt = PC.summary(list(rows.values()))
         self.assertEqual(st, "warn")
         self.assertIn("Sensex Indien: Yahoo-Kurs veraltet", txt)
-        self.assertIn("zweite Quelle nicht erreichbar für 1 von 13 Werten", txt)
+        self.assertIn("zweite Quelle nicht erreichbar für 1 von 14 Werten", txt)
 
 
 def write_json(path, obj):

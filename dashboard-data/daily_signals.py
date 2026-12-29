@@ -62,7 +62,9 @@ if mode == "levgtaa":
     dec["rebalance"] = "monthly"
 
     def ex_levgtaa(i):
-        Pi, inf = R.btc_override(P, i, btc) if NEW else (P, None)   # Bitcoin: juengster Tagesschluss vor dem Handel
+        # Signalreihen dieser Entscheidung (Bot mit Stichtag SIGNAL_SWITCH: davor ^NDX, ab dann QQQ bzw. Ersatzreihe)
+        Pb, TICK = R.signals_for(P, P.index[i]) if hasattr(R, "signals_for") else (P, {a: R.ASSETS[a]["signal"] for a in R.AL})
+        Pi, inf = R.btc_override(Pb, i, btc) if NEW else (Pb, None)   # Bitcoin: juengster Tagesschluss vor dem Handel
         # Parameter der jeweiligen Entscheidung (Bot mit Stichtag: alte Werte fuer Entscheidungen vor PARAM_SWITCH)
         RANKINGS, SMA_LONG, SMA_SHORT = R.params_for(P.index[i]) if hasattr(R, "params_for") else (RANKINGS_C, SMA_LONG_C, SMA_SHORT_C)
         Wd, dd = MC.decision_weights(Pi, [i], RANKINGS, SMA_LONG, SMA_SHORT, TILT)
@@ -77,7 +79,7 @@ if mode == "levgtaa":
         for k, a in enumerate(R.AL):
             s = Pi[a]
             cd = inf["date"] if (a == "BTC" and inf) else P.index[i].date()
-            assets.append({"asset": a, "ticker": R.ASSETS[a]["signal"], "close": num(s.iloc[i], 4), "close_date": cd.isoformat(),
+            assets.append({"asset": a, "ticker": TICK[a], "close": num(s.iloc[i], 4), "close_date": cd.isoformat(),
                            "r": {str(m): ret_m(s, i, m) for m in (1, 3, 6, 9, 12)},
                            "sma30": num(smaK[a], 4), "cross_share": num(np.mean(np.nan_to_num(cross[:, k], nan=-1) > 0), 4),
                            "trend": num(np.nanmean(cross[:, k])), "trend_min": num(np.nanmin(cross[:, k])), "trend_max": num(np.nanmax(cross[:, k])),
@@ -122,11 +124,13 @@ elif mode == "mrrebound":
         else:
             LL, GATE = SMA_LONG, (R.gate_for(P.index[i]) if hasattr(R, "gate_for") else GATE_SMA)
         Wt, _ = R.compute(P, [i])
+        # Signalreihen dieser Entscheidung (Bot mit Stichtag SIGNAL_SWITCH: davor ^NDX/^BSESN, ab dann QQQ/INDA bzw. Ersatz)
+        Pd, TICK = R.signals_for(P, P.index[i]) if hasattr(R, "signals_for") else (P, {a: R.ASSETS[a]["signal"] for a in R.AL})
         bks = []
         for b, lab in zip(BASKETS, BASKET_LABELS):
-            Wb, inf = DC.dip_weights(P, [i], [b], SMA_SHORT, LL, REBOUND_DAYS, GATE, TILT)
+            Wb, inf = DC.dip_weights(Pd, [i], [b], SMA_SHORT, LL, REBOUND_DAYS, GATE, TILT)
             J = [R.AL.index(a) for a in b]
-            sma = {L: P[b].rolling(L).mean().iloc[i].values for L in set(SMA_SHORT) | set(LL)}
+            sma = {L: Pd[b].rolling(L).mean().iloc[i].values for L in set(SMA_SHORT) | set(LL)}
             weak = np.zeros(len(b)); weak2 = np.zeros(len(b))
             for S in SMA_SHORT:
                 for L in LL:
@@ -136,10 +140,10 @@ elif mode == "mrrebound":
             nv = len(SMA_SHORT) * len(LL)
             rows = []
             for j, a in enumerate(b):
-                s = P[a]
+                s = Pd[a]
                 rb = {str(Rd): num(s.iloc[i] / s.iloc[i - Rd] - 1) for Rd in REBOUND_DAYS}
                 gt = {str(G): num(s.iloc[i] / s.rolling(G).mean().iloc[i] - 1) for G in GATE}
-                rows.append({"asset": a, "ticker": R.ASSETS[a]["signal"], "close": num(s.iloc[i], 4),
+                rows.append({"asset": a, "ticker": TICK[a], "close": num(s.iloc[i], 4),
                              "rank": num(inf["rank"][0][J[j]]), "weak1": num(weak[j] / nv, 4), "weak2": num(weak2[j] / nv, 4),
                              "rebound": rb, "gate": gt, "w": num(Wb[0][J[j]], 4)})
             bks.append({"label": lab, "rows": rows})

@@ -7,7 +7,9 @@ Regel wie levGTAA, nur mit diesen Abweichungen:
   - Trend nur SMA10 > SMA150 (kein Mittel über mehrere Längen)
   - zulässig: Momentum > 0 und Trend positiv; die besten 3 zulässigen je 1/3, fehlende Plätze -> Cash
   - kein Vol-Target
-Gleich wie levGTAA: Signale auf 1x-Kursen (^NDX, BTC-USD, TLT, GC=F, dazu ^STOXX50E und der WTI-Future CL=F),
+Gleich wie levGTAA: Signale auf 1x-Kursen (QQQ, BTC-USD, TLT, GC=F, dazu ^STOXX50E und der WTI-Future CL=F;
+Nasdaq hier über die ganze Historie mit QQQ, also mit Dividenden – das Modell hat keinen Bot, dessen frühere
+Entscheidungen zu erhalten wären),
 Signal am letzten US-Handelstag des Monats, Handel am ersten Handelstag danach, Bitcoin mit dem jüngsten
 abgeschlossenen Tagesschluss vor dem Handelstag (Bot-Funktion btc_override).
 

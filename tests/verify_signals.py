@@ -110,7 +110,7 @@ for mode, (repo, fn) in STATUS.items():
 say("\n## 3. Unabhängige Nachrechnung des heutigen Tagessignals (Yahoo, ohne Bot-Code)")
 from yahooquery import Ticker   # noqa: E402
 
-T = ['^NDX', 'BTC-USD', 'TLT', 'GC=F', '^SP500TR', 'TIP', 'QQQ', 'EEMS', 'AW1T.DE', 'EURUSD=X', 'IEF', 'GLD', 'DBC', 'BIL', 'EEM', '^BSESN']
+T = ['^NDX', 'BTC-USD', 'TLT', 'GC=F', '^SP500TR', 'TIP', 'QQQ', 'EEMS', 'AW1T.DE', 'EURUSD=X', 'IEF', 'GLD', 'DBC', 'BIL', 'EEM', '^BSESN', 'INDA']
 for k in range(3):
     try:
         h = Ticker(T, asynchronous=False).history(period='3y', interval='1d', adj_ohlc=False)
@@ -223,7 +223,9 @@ check(f"1xGTAA Rangfolge {order[:3]} = Dashboard {dash[:3]}", not swap)
 # MR-Rebound: alle 51 x 76 x 3 Varianten je Korb
 say("### MR-Rebound")
 t = EX["mrrebound"]["today"]
-tk = {"NASDAQ100": "^NDX", "EM": "EEM", "INDIA": "^BSESN", "TLT_LONG": "TLT"}
+# Ticker wie im Bot an diesem Tag (ab 12/2026 QQQ/INDA, bei Rueckfallebene ^NDX/^BSESN) aus der Herleitung
+tk = {"NASDAQ100": "QQQ", "EM": "EEM", "INDIA": "INDA", "TLT_LONG": "TLT"}
+tk.update({r["asset"]: r["ticker"] for b_ in t["baskets"] for r in b_["rows"]})
 nyse = ser("^NDX", t["date"]).index
 px = pd.DataFrame({k: ser(v, t["date"]).reindex(nyse.union(ser(v, t["date"]).index)).ffill().reindex(nyse) for k, v in tk.items()})
 X = px.values
