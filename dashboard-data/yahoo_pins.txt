@@ -1,0 +1,6 @@
+# Yahoo-Bibliotheken für alle Bots und das Dashboard: genau diese Versionen werden installiert.
+# Gepflegt von yahoo_watch.py (Workflow „Yahoo-Bibliotheken prüfen“): eine neue Version wird erst übernommen, wenn sie
+# seit mindestens 7 Tagen die neueste ist und im Test dieselben Kurse liefert wie die bisherigen. Nur diese zwei Zeilen
+# werden gelesen (Format name==version); fehlt die Datei oder ist sie unlesbar, nehmen die Workflows feste Rückfallwerte.
+yfinance==1.9.0
+yahooquery==2.4.1

@@ -108,18 +108,20 @@ for mode, (repo, fn) in STATUS.items():
 
 # ---------------------------------------------------------------- 3. unabhängige Nachrechnung
 say("\n## 3. Unabhängige Nachrechnung des heutigen Tagessignals (Yahoo, ohne Bot-Code)")
-from yahooquery import Ticker   # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dashboard-data"))
+import yahoo_compat as YC   # noqa: E402  – bewusst zuerst yahooquery: die Bots laden über yfinance (unabhängiger Abruf)
 
 T = ['^NDX', 'BTC-USD', 'TLT', 'GC=F', '^SP500TR', 'TIP', 'QQQ', 'EEMS', 'AW1T.DE', 'EURUSD=X', 'IEF', 'GLD', 'DBC', 'BIL', 'EEM', '^BSESN', 'INDA']
 for k in range(3):
     try:
-        h = Ticker(T, asynchronous=False).history(period='3y', interval='1d', adj_ohlc=False)
+        h = YC.history(T, period='3y', adj_ohlc=False, backends=("yahooquery", "yfinance"))
         assert isinstance(h, pd.DataFrame) and set(T) <= set(h.index.get_level_values(0))
         break
     except Exception as e:
         print("Yahoo-Versuch", k + 1, "fehlgeschlagen:", e)
         if k == 2:
             raise
+say(f"Kurse über {', '.join(sorted({v for v in YC.USED.values() if v}))} (Bots: yfinance)")
 h = h.reset_index()
 h['date'] = pd.to_datetime(h['date'].astype(str).str[:10])
 C = h.pivot_table(index='date', columns='symbol', values='adjclose' if 'adjclose' in h else 'close')
@@ -132,7 +134,7 @@ _aw_day = pd.Timestamp(EX["1xgtaa"]["today"]["date"])
 _aw = C["AW1T.DE"].dropna() if "AW1T.DE" in C else pd.Series(dtype=float)
 if len(_aw) and _aw.index[-1] < _aw_day:
     try:
-        q = (Ticker("AW1T.DE").price or {}).get("AW1T.DE") or {}
+        q = (YC.price("AW1T.DE") or {}).get("AW1T.DE") or {}
         qd = pd.Timestamp(str(q.get("regularMarketTime"))[:10]) if isinstance(q, dict) and q.get("regularMarketTime") else None
         if qd == _aw_day and q.get("marketState") != "REGULAR" and float(q.get("regularMarketPrice") or 0) > 0:
             C.loc[_aw_day, "AW1T.DE"] = float(q["regularMarketPrice"])

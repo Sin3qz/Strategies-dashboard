@@ -1,19 +1,19 @@
-"""Kursabgleich: die Yahoo-Schlusskurse, mit denen die Bots ihre Signale rechnen, gegen eine zweite, unabhängige Quelle.
+"""Kursabgleich: die Yahoo-Schlusskurse, mit denen die Bots ihre Signale rechnen, gegen eine zweite Quelle.
 
 Alle vier Bots holen ihre Kurse nur bei Yahoo. Ein falscher oder fehlender Yahoo-Schluss am Entscheidungstag würde ein
 falsches Signal erzeugen, ohne dass es auffällt. Deshalb vergleicht dieser Abgleich bei jedem Lauf die letzten
 Handelstage jedes Signalwerts:
-  - gleicher Wert bei Nasdaq.com (US-ETFs, Nasdaq-100) bzw. Coinbase (Bitcoin, UTC-Tagesschluss): Schlusskurs gegen
-    Schlusskurs (Yahoo „close“, nicht dividendenbereinigt), Toleranz 0,5 % bzw. 1 % (Bitcoin: verschiedene Börsen);
-  - ohne frei abrufbaren gleichen Wert eine Näherung über die Tagesrendite eines eng verwandten Werts:
-    S&P 500 Total Return (^SP500TR) über SPY, Gold-Future (GC=F) über GLD. Die Toleranz liegt über der größten
-    Differenz 2023–2026 (SPY 0,99 %: Dividenden, Schlusszeit; GLD 3,6 %: Settlement 13:30 statt 16:00 Uhr New York,
-    Kontraktwechsel) -> 1,2 % bzw. 4 %; die Näherung erkennt also nur grobe Fehler (falsche Stelle, eingefrorener Kurs
-    an einem bewegten Tag, fehlender Tag);
-  - ^BSESN (Sensex) und AW1T.DE (Xetra) haben keine frei abrufbare zweite Quelle: nur Prüfung, ob der Kurs aktuell ist.
+  - unabhängige Quelle, wo frei und ohne Umgehung eines Bot-Schutzes abrufbar:
+      Nasdaq-100 (^NDX) gegen FRED (St. Louis Fed, Reihe NASDAQ100), Schluss gegen Schluss, Toleranz 0,1 %;
+      S&P 500 Total Return (^SP500TR) gegen FRED SP500 (Kursindex) über die Tagesrendite, Toleranz 0,1 %
+      (größte Differenz 2022–2026: 0,036 % an Ex-Tagen); Bitcoin gegen Coinbase (UTC-Tagesschluss), Toleranz 1 %;
+  - alle übrigen Werte (US-ETFs, Gold-Future, Sensex, Xetra) gegen die zweite Bibliothek (yfinance bzw. yahooquery,
+    gleiche Datenquelle Yahoo), Toleranz 0,01 %: findet Fehler beim Abruf und Einlesen (z. B. um einen Tag verschobene
+    Kurse wie bei ^BSESN in yahooquery 2.x, fehlende Tage, falsche Bereinigung), nicht aber einen Fehler in Yahoos
+    Daten selbst. Nasdaq.com wird nicht mehr abgefragt: die Seite sperrt automatische Abrufe aus Rechenzentren.
 Seit 12/2026 rechnen levGTAA und MR-Rebound Nasdaq mit QQQ und India mit INDA (mit Ausschüttungen); ^NDX und ^BSESN
 sind dort nur noch Ersatzreihen (Rückfallebene im Bot) und bleiben deshalb im Abgleich. Ob die Dividendenbereinigung
-von QQQ stimmt, prüft der Bot selbst gegen ^NDX (common.guard_tr); hier geht es um den Schlusskurs.
+von QQQ/INDA stimmt, prüft der Bot selbst (common.adj_check); hier geht es um den Schlusskurs.
 Ergebnis in data/price_check.json und als Zeile „Kursabgleich (2. Quelle)“ im Datenstatus; refresh.py meldet eine
 Abweichung per ntfy (einmal je Wert und Tag).
 """
@@ -28,52 +28,51 @@ ALERT_DAYS = 3         # Push nur für Abweichungen an den letzten 3 verglichene
 # Yahoo-Ticker -> (Name, verwendet von, Art, zweite Quelle, Symbol dort, Toleranz)
 #   Art „close“ = Schlusskurse vergleichen, „ret“ = Tagesrenditen vergleichen (Näherung), None = keine zweite Quelle
 SIGNALS = {
-    "^NDX": ("Nasdaq 100 Index", "Ersatzreihe levGTAA, MR-Rebound", "close", "nasdaq", ("NDX", "index"), 0.005),
+    "^NDX": ("Nasdaq 100 Index", "Ersatzreihe levGTAA, MR-Rebound", "close", "fred", "NASDAQ100", 0.001),
     "BTC-USD": ("Bitcoin", "levGTAA", "close", "coinbase", "BTC-USD", 0.01),
-    "TLT": ("US-Treasury 20y+", "levGTAA, levTipsRegime, MR-Rebound", "close", "nasdaq", ("TLT", "etf"), 0.005),
-    "GC=F": ("Gold-Future", "levGTAA", "ret", "nasdaq", ("GLD", "etf"), 0.04),
-    "^SP500TR": ("S&P 500 Total Return", "levTipsRegime", "ret", "nasdaq", ("SPY", "etf"), 0.012),
-    "TIP": ("US-TIPS", "levTipsRegime", "close", "nasdaq", ("TIP", "etf"), 0.005),
-    "QQQ": ("Nasdaq 100", "levGTAA, MR-Rebound, 1xGTAA", "close", "nasdaq", ("QQQ", "etf"), 0.005),
-    "EEMS": ("EM Small Caps", "1xGTAA", "close", "nasdaq", ("EEMS", "etf"), 0.005),
-    "IEF": ("US-Treasury 7-10y", "1xGTAA", "close", "nasdaq", ("IEF", "etf"), 0.005),
-    "GLD": ("Gold", "1xGTAA", "close", "nasdaq", ("GLD", "etf"), 0.005),
-    "DBC": ("Rohstoffe", "1xGTAA", "close", "nasdaq", ("DBC", "etf"), 0.005),
-    "BIL": ("T-Bills", "1xGTAA", "close", "nasdaq", ("BIL", "etf"), 0.005),
-    "EEM": ("Schwellenländer", "MR-Rebound", "close", "nasdaq", ("EEM", "etf"), 0.005),
-    "INDA": ("MSCI India", "MR-Rebound", "close", "nasdaq", ("INDA", "etf"), 0.005),
-    "^BSESN": ("Sensex Indien", "Ersatzreihe MR-Rebound", None, None, None, None),
-    "AW1T.DE": ("MSCI EMU Value", "1xGTAA", None, None, None, None),
+    "^SP500TR": ("S&P 500 Total Return", "levTipsRegime", "ret", "fred", "SP500", 0.001),
+    "TLT": ("US-Treasury 20y+", "levGTAA, levTipsRegime, MR-Rebound", "close", "lib", None, 1e-4),
+    "GC=F": ("Gold-Future", "levGTAA", "close", "lib", None, 1e-4),
+    "TIP": ("US-TIPS", "levTipsRegime", "close", "lib", None, 1e-4),
+    "QQQ": ("Nasdaq 100", "levGTAA, MR-Rebound, 1xGTAA", "close", "lib", None, 1e-4),
+    "EEMS": ("EM Small Caps", "1xGTAA", "close", "lib", None, 1e-4),
+    "IEF": ("US-Treasury 7-10y", "1xGTAA", "close", "lib", None, 1e-4),
+    "GLD": ("Gold", "1xGTAA", "close", "lib", None, 1e-4),
+    "DBC": ("Rohstoffe", "1xGTAA", "close", "lib", None, 1e-4),
+    "BIL": ("T-Bills", "1xGTAA", "close", "lib", None, 1e-4),
+    "EEM": ("Schwellenländer", "MR-Rebound", "close", "lib", None, 1e-4),
+    "INDA": ("MSCI India", "MR-Rebound", "close", "lib", None, 1e-4),
+    "^BSESN": ("Sensex Indien", "Ersatzreihe MR-Rebound", "close", "lib", None, 1e-4),
+    "AW1T.DE": ("MSCI EMU Value", "1xGTAA", "close", "lib", None, 1e-4),
 }
-HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-           "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9", "Origin": "https://www.nasdaq.com",
-           "Referer": "https://www.nasdaq.com/"}
+HEADERS = {"User-Agent": "Strategies-dashboard-pricecheck/1.0 (python-urllib; GitHub Actions)"}   # ehrlich, kein Browser
 
 
-def _get(url, tries=2):
+def _get(url, tries=2, raw=False):
     last = None
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=25) as r:
-                return json.loads(r.read().decode("utf-8"))
+                body = r.read().decode("utf-8")
+                return body if raw else json.loads(body)
         except Exception as e:
             last = e
             time.sleep(3 * (k + 1))
     raise last
 
 
-def nasdaq(symbol, cls, start):
-    """Tagesschlusskurse von Nasdaq.com -> {date: close}"""
-    d = _get(f"https://api.nasdaq.com/api/quote/{symbol}/historical?assetclass={cls}&fromdate={start}&limit=60")
-    rows = (((d or {}).get("data") or {}).get("tradesTable") or {}).get("rows") or []
+def fred(series, start):
+    """Tageswerte einer FRED-Reihe (St. Louis Fed, öffentliche CSV ohne Schlüssel) -> {date: value}"""
+    txt = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start.isoformat()}", raw=True)
     out = {}
-    for r in rows:
+    for line in txt.strip().splitlines()[1:]:
         try:
-            out[dt.datetime.strptime(r["date"], "%m/%d/%Y").date()] = float(str(r["close"]).replace(",", "").replace("$", ""))
-        except (KeyError, ValueError):
+            d, v = line.split(",")[:2]
+            out[dt.date.fromisoformat(d.strip())] = float(v)
+        except ValueError:                                     # "." = kein Wert (Feiertag)
             pass
     if not out:
-        raise RuntimeError(f"Nasdaq.com: keine Kurse für {symbol}")
+        raise RuntimeError(f"FRED: keine Werte für {series}")
     return out
 
 
@@ -87,23 +86,46 @@ def coinbase(product, start):
     return out
 
 
-def yahoo(tickers, start):
-    """Yahoo-Schlusskurse (unbereinigt, wie geliefert) -> {ticker: {date: close}}"""
-    from yahooquery import Ticker
+def _closes(h):
     import pandas as pd
-    h = Ticker(list(tickers), asynchronous=False).history(start=start.isoformat(), interval="1d", adj_ohlc=False)
-    if not isinstance(h, pd.DataFrame) or h.empty:
-        raise RuntimeError("Yahoo: keine Kurse")
     h = h.reset_index()
     h["date"] = pd.to_datetime(h["date"].astype(str).str[:10]).dt.date
     return {t: dict(zip(g["date"], g["close"].astype(float))) for t, g in h.dropna(subset=["close"]).groupby("symbol")}
+
+
+def yahoo(tickers, start):
+    """Yahoo-Schlusskurse (unbereinigt, wie geliefert) über den normalen Weg der Bots -> ({ticker: {date: close}}, Weg je Ticker)"""
+    import yahoo_compat as YC
+    h = YC.history(list(tickers), start=start.isoformat(), adj_ohlc=False)
+    return _closes(h), {t: YC.USED.get(t) for t in tickers}
+
+
+def other_lib(tickers, used, start):
+    """Dieselben Schlusskurse über die jeweils andere Bibliothek -> ({ticker: {date: close}}, {ticker: Name})"""
+    import yahoo_compat as YC
+    out, names, keep = {}, {}, dict(YC.USED)      # USED soll den normalen Weg zeigen, nicht diesen Gegenabruf
+    for b in YC.BACKENDS:
+        ts = [t for t in tickers if used.get(t) and not str(used[t]).startswith(b)]
+        if not ts:
+            continue
+        try:
+            got = _closes(YC.history(ts, start=start.isoformat(), adj_ohlc=False, backends=(b,)))
+        except Exception:
+            continue
+        for t in ts:
+            if t in got:
+                out[t], names[t] = got[t], YC._label(b)
+    YC.USED.clear(); YC.USED.update(keep)
+    return out, names
 
 
 def check(last_close, today_utc=None):
     """last_close = letzte abgeschlossene NYSE-Sitzung (date). -> (rows, summary)"""
     today_utc = today_utc or dt.datetime.now(dt.timezone.utc).date()
     start = last_close - dt.timedelta(days=30)
-    yh = yahoo(SIGNALS, start)
+    yh, via = yahoo(SIGNALS, start)
+    lib, lib_name = other_lib([t for t, v in SIGNALS.items() if v[3] == "lib"], via, start)
+    import yahoo_compat as YC
     rows = []
     for t, (name, used, kind, src, sym, tol) in SIGNALS.items():
         y = {d: v for d, v in (yh.get(t) or {}).items() if (d < today_utc if t == "BTC-USD" else d <= last_close)}
@@ -115,10 +137,27 @@ def check(last_close, today_utc=None):
                        stale=bool(age is None or age > 4))
             rows.append(row)
             continue
+        row["yahoo_via"] = via.get(t)
+        if src == "lib" and t in YC.KNOWN and "yahooquery2" in (via.get(t), lib_name.get(t)):
+            age = (last_close - max(y)).days if y else None
+            row.update(source=f"zweite Bibliothek ({lib_name.get(t) or via.get(t)})", status="na",
+                       note=f"Vergleich ausgesetzt: {YC.KNOWN[t]} (bekannter Fehler; die Bots nutzen yfinance)"
+                       + (f"; letzter Yahoo-Schluss {max(y):%d.%m.}" if y else " – keine Yahoo-Kurse"),
+                       stale=bool(age is None or age > 4))
+            rows.append(row)
+            continue
         try:
-            o = coinbase(sym, start) if src == "coinbase" else nasdaq(sym[0], sym[1], start)
+            if src == "coinbase":
+                o = coinbase(sym, start)
+            elif src == "fred":
+                o = fred(sym, start)
+            else:
+                if t not in lib:
+                    raise RuntimeError("zweite Bibliothek ohne Kurse")
+                o = lib[t]
         except Exception as e:
-            row.update(source=("Coinbase" if src == "coinbase" else "Nasdaq.com"), status="unreachable", note=f"zweite Quelle nicht erreichbar ({type(e).__name__})")
+            row.update(source={"coinbase": "Coinbase", "fred": f"FRED ({sym})"}.get(src, "zweite Bibliothek"), status="unreachable",
+                       note=f"zweite Quelle nicht erreichbar ({type(e).__name__}: {str(e)[:80]})")
             rows.append(row)
             continue
         o = {d: v for d, v in o.items() if (d < today_utc if src == "coinbase" else d <= last_close)}
@@ -126,10 +165,10 @@ def check(last_close, today_utc=None):
         if kind == "ret":                                       # Tagesrenditen an gemeinsamen, aufeinanderfolgenden Tagen
             pairs = [(both[i - 1], both[i]) for i in range(1, len(both))]
             devs = [(b, (y[b] / y[a] - 1) - (o[b] / o[a] - 1)) for a, b in pairs][-WINDOW:]
-            src_name = f"Nasdaq.com ({sym[0]}, Näherung über Tagesrendite)"
+            src_name = f"FRED ({sym}, Tagesrendite)"
         else:
             devs = [(d, y[d] / o[d] - 1) for d in both][-WINDOW:]
-            src_name = "Coinbase" if src == "coinbase" else f"Nasdaq.com ({sym[0]})"
+            src_name = {"coinbase": "Coinbase", "fred": f"FRED ({sym})"}.get(src) or f"zweite Bibliothek ({lib_name.get(t)}, gleiche Quelle Yahoo)"
         # fehlende Yahoo-Schlüsse innerhalb des Fensters; der jüngste Tag zählt nicht (Yahoo liefert ihn oft erst Stunden
         # nach Börsenschluss – das erkennen die Bots selbst und rechnen später nach)
         newest = last_close if src != "coinbase" else today_utc - dt.timedelta(days=1)

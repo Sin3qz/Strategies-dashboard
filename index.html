@@ -757,7 +757,7 @@
           <tbody data-draw="pricecheck" data-source="price_check"></tbody>
         </table>
       </div>
-      <p class="sd-note">Die Bots rechnen nur mit Yahoo-Kursen. Bei jedem Lauf werden die Yahoo-Schlusskurse der letzten 10 Handelstage gegen Nasdaq.com bzw. Coinbase (Bitcoin, UTC-Tagesschluss) verglichen; Toleranz 0,5&nbsp;% (Bitcoin 1&nbsp;%, verschiedene Börsen); „max. Abw.“ = größte Abweichung dieser 10 Tage. Gold-Future und S&amp;P 500 Total Return haben keine freie gleiche Quelle: verglichen wird die Tagesrendite mit GLD bzw. SPY (Toleranz 4&nbsp;% bzw. 1,2&nbsp;%, über der größten Differenz 2023–2026) – das erkennt nur grobe Fehler. Sensex und EMU Value (Xetra): keine freie zweite Quelle, geprüft wird nur, ob der Kurs aktuell ist. Bei einer Abweichung kommt ein Push (einmal je Wert und Tag).</p>
+      <p class="sd-note">Die Bots rechnen nur mit Yahoo-Kursen (über yfinance, Rückfall yahooquery). Bei jedem Lauf werden die Yahoo-Schlusskurse der letzten 10 Handelstage verglichen: Nasdaq-100 mit FRED (St. Louis Fed, Toleranz 0,1&nbsp;%), S&amp;P 500 Total Return über die Tagesrendite mit FRED SP500 (Toleranz 0,1&nbsp;%, größte Differenz 2022–2026 0,036&nbsp;%), Bitcoin mit Coinbase (UTC-Tagesschluss, Toleranz 1&nbsp;%). Für alle übrigen Werte gibt es keine frei abrufbare unabhängige Quelle (Nasdaq.com sperrt automatische Abrufe): dort vergleicht der Abgleich die beiden Bibliotheken (yfinance und yahooquery, Toleranz 0,01&nbsp;%) – das findet Fehler beim Abruf und Einlesen (z. B. um einen Tag verschobene Kurse), nicht aber Fehler in Yahoos Daten selbst. Ausnahme Sensex (^BSESN): yahooquery 2.x verschiebt ihn seit 24.10.2022 um einen Handelstag (bekannter Fehler der Bibliothek; die Bots laden über yfinance richtig) – solange yahooquery 2.x im Einsatz ist, ist dieser Vergleich ausgesetzt. „max. Abw.“ = größte Abweichung dieser 10 Tage. Bei einer Abweichung kommt ein Push (einmal je Wert und Tag).</p>
     </div>
     <div class="sd-card" id="signale-info">
       <h3>Zu dieser Seite</h3>
@@ -2133,8 +2133,8 @@
       const tr = document.createElement('tr');
       const [cls, lab] = PC_ST[r.status] || ['', r.status];
       const dev = r.kind === 'none' ? '–' : ok(r.maxdev) ? `${spct(r.maxdev, 2)}` : '–';
-      const st = r.status === 'warn' && r.note ? `${lab}: ${r.note}` : r.status === 'na' ? (r.stale ? 'Kurs veraltet' : 'aktuell (keine 2. Quelle)') : lab;
-      const cells = [`${r.name} (${r.ticker})`, r.kind === 'ret' ? 'Tagesrendite' : f(r.yahoo), r.kind === 'ret' ? (r.source || '').replace(/^Nasdaq\.com \((\w+).*$/, '$1') : f(r.other), dev, st];
+      const st = r.status === 'warn' && r.note ? `${lab}: ${r.note}` : r.status === 'na' ? (r.stale ? 'Kurs veraltet' : r.note ? 'aktuell (Abgleich ausgesetzt, s. Hinweis)' : 'aktuell (keine 2. Quelle)') : lab;
+      const cells = [`${r.name} (${r.ticker})`, r.kind === 'ret' ? 'Tagesrendite' : f(r.yahoo), r.kind === 'ret' ? (r.source || '') : f(r.other), dev, st];
       cells.forEach((c, i) => {
         const td = document.createElement('td'); td.textContent = c;
         if (i === 0) { td.className = 'k'; const u = document.createElement('span'); u.className = 'sd-pc-u'; u.textContent = r.used; td.appendChild(u); }
@@ -2143,6 +2143,7 @@
         tr.appendChild(td);
       });
       if (r.date) tr.title = `Vergleich bis Schluss ${deDate(r.date)}, ${r.days} Handelstage, Quelle ${r.source}`;
+      if (r.status === 'na' && r.note) tr.title = r.note;
       tb.appendChild(tr);
     });
   });
