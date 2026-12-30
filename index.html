@@ -1429,7 +1429,8 @@
     return n;
   };
   const tdBehind = (d) => tdBetween(d, refClose());
-  // deutscher Boersenfeiertag an einem Werktag -> naechster Boersentag (gehandelt wird im wikifolio)
+  // Entschieden wird nach dem US-Kalender (Signal, Cooldown); faellt der Handelstag auf einen Xetra-Feiertag,
+  // wird im wikifolio am naechsten Xetra-Tag gehandelt
   const deClosed = (d) => {
     const m = String(((rowsOf('build') || [])[0] || {}).de_closed || '').split(' ').map((x) => x.split('>')).find((x) => x[0] === String(d || '').slice(0, 10));
     return m ? m[1] || null : undefined;
@@ -1456,7 +1457,7 @@
     const bt = btcNote(s), fut = s.tradeDate && s.tradeDate > new Date().toISOString().slice(0, 10);
     const base = s.rebalance === 'monthly'
       ? `Signal vom Schluss ${deDate(s.decisionDate)}${bt ? ` (${bt})` : ''}, ${fut ? 'Handel am' : 'gehandelt'} ${deDate(s.tradeDate)} · Bot geprüft mit Schluss ${deDate(s.asOf)}`
-      : `Position seit ${deDate(s.since)} · Bot geprüft mit Schluss ${deDate(s.asOf)}`;
+      : `Signal vom Schluss ${deDate(s.since)}, gehandelt am Handelstag danach · Bot geprüft mit Schluss ${deDate(s.asOf)}`;   // since = Entscheidungstag
     freshEl(el, base, s.asOf);
     const n = tdBehind(s.asOf), hint = s.needsRetry ? 'Daten evtl. verspätet, der Bot versucht es erneut'
       : s.refreshLater && !(n > 0) ? 'ein Xetra-Kurs folgt noch, der Bot rechnet nach' : n > 0 ? 'Bot-Lauf steht noch aus, der Zeitgeber stößt ihn an' : '';
