@@ -242,6 +242,43 @@ class WikifolioInterval(unittest.TestCase):
         self.assertEqual(R.wf_due(None, self.at(3, 0)), (True, None))
 
 
+class LangSchwarz(unittest.TestCase):
+    """Rückfall für Kurs und Wertentwicklung, solange wikifolio.com sperrt (refresh.ls_overlay)."""
+    PREV = {"key": "levgtaa", "created": "2026-10-01", "price": 80.0, "perf_since_start": -0.2, "high_watermark": 103.0,
+            "max_loss": -0.30, "asOf": "2026-12-08", "invested": 0, "vola": 0.5}
+    HIST = [{"date": "2026-11-29", "key": "levgtaa", "price": "70.0"}, {"date": "2026-12-08", "key": "levgtaa", "price": "80.0"}]
+
+    def pts(self, *pv):
+        return [(dt.date.fromisoformat(d), v, dt.datetime.fromisoformat(d + "T12:00:00+01:00")) for d, v in pv]
+
+    def test_overlay(self):
+        r = R.ls_overlay(dict(self.PREV), self.pts(("2026-12-16", 79.0), ("2026-12-30", 84.0)), self.HIST)
+        self.assertEqual(r["price"], 84.0)
+        self.assertAlmostEqual(r["perf_since_start"], -0.16)
+        self.assertAlmostEqual(r["perf_ytd"], -0.16)                 # im Startjahr = seit Start
+        self.assertAlmostEqual(r["perf_1m"], 84 / 70 - 1)            # Kurs am oder vor 30.11.
+        self.assertEqual(r["high_watermark"], 103.0)
+        self.assertEqual(r["max_loss"], -0.30)
+        self.assertEqual(r["asOf"], "2026-12-30")
+        self.assertEqual(r["ls"]["wf_asOf"], "2026-12-08")
+        self.assertEqual(r["vola"], 0.5)                             # übrige Kennzahlen bleiben vom letzten Stand
+        r2 = R.ls_overlay(r, self.pts(("2026-12-31", 110.0)), self.HIST)   # zweiter Lauf auf dem Ergebnis des ersten
+        self.assertEqual(r2["ls"]["wf_asOf"], "2026-12-08")
+        self.assertEqual(r2["high_watermark"], 110.0)
+        h3 = self.HIST + [{"date": "2026-12-31", "key": "levgtaa", "price": "110.0", "src": "ls"}]
+        r3 = R.ls_overlay(r2, self.pts(("2027-01-04", 99.0)), h3)
+        self.assertEqual(r3["max_loss"], -0.30)                      # −10 % vom Hoch ist weniger tief als der bisherige
+        self.assertAlmostEqual(r3["perf_ytd"], 99 / 110 - 1)         # Basis: letzter Kurs 2026 (auch aus L&S)
+        r4 = R.ls_overlay(r3, self.pts(("2027-01-05", 70.0)), h3)
+        self.assertAlmostEqual(r4["max_loss"], 70 / 110 - 1)         # neuer tiefster Rückgang
+
+    def test_implausible(self):
+        with self.assertRaises(RuntimeError):
+            R.ls_overlay(dict(self.PREV), self.pts(("2026-12-16", 7.9)), self.HIST)          # Einheitenfehler
+        with self.assertRaises(RuntimeError):
+            R.ls_overlay(dict(self.PREV), self.pts(("2026-12-16", 80.0), ("2026-12-17", 40.0)), self.HIST)
+
+
 class ManualFacts(unittest.TestCase):
     """wf_manual.json: ergänzt Status/Emission, solange der Abruf gesperrt ist; ein erfolgreicher Abruf hat Vorrang."""
     MAN = {"levgtaa": {"status": "Investierbar", "emission": "2026-12-15", "isin": None, "note": "laut Trader"}}

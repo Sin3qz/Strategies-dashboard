@@ -12,6 +12,7 @@ Quellen:
   - nur Performance-Seite: Vergleichsmodell 3xGTAA (gtaa3x.py) und 1xGTAA mit EMU-Value-Ersatzreihe vor 08/2022
     (gtaa1x_long.py); die Bots selbst und ihre Signale bleiben unveraendert
   - wikifolio.com: eingebettete Seitendaten (__NEXT_DATA__) von WFXLEVGTAA und WFXTIPSREG
+  - Lang & Schwarz Exchange (ls-tc.de): Zertifikatskurs als Rückfall für Kurs/Wertentwicklung, solange wikifolio.com sperrt
 Faellt eine Quelle aus oder ist unplausibel, bleibt deren letzte gueltige Datei stehen und build.json nennt den Fehler.
 Exit-Code != 0 nur, wenn gar nichts aktualisiert werden konnte.
 """
@@ -487,6 +488,67 @@ def apply_manual(row):
     return row
 
 
+# Rückfallebene für Kurs und Wertentwicklung, solange wikifolio.com sperrt: Lang & Schwarz Exchange (ls-tc.de) – dort
+# werden die wikifolio-Zertifikate gehandelt (Emittent Lang & Schwarz), robots.txt erlaubt den Abruf. Ein Abruf je
+# wikifolio und Lauf, ehrlicher User-Agent. Kurs = Mitte aus Geld und Brief (≈ wikifolio-Index, Bezugsverhältnis 1:1).
+LS = {"levgtaa": ("DE000LS9WAN2", 5310272), "levtipsregime": ("DE000LS9WC13", 5310084)}
+LS_UA = {"User-Agent": "Strategies-dashboard/1.0 (python-urllib; GitHub Actions; wikifolio-Kurs des eigenen Zertifikats)"}
+
+
+def ls_prices(isin, iid):
+    """Tageskurse des Zertifikats bei Lang & Schwarz -> [(Datum, Kurs, Zeitpunkt)], letzter Punkt = aktueller Kurs."""
+    url = (f"https://www.ls-tc.de/_rpc/json/instrument/chart/dataForInstrument?container=chart1&instrumentId={iid}"
+           f"&marketId=1&quotetype=mid&series=history&type=history")
+    d = json.loads(get(url, tries=2, headers=LS_UA))
+    if (d.get("info") or {}).get("isin") != isin:
+        raise RuntimeError(f"Lang & Schwarz: falsches Instrument ({(d.get('info') or {}).get('isin')} statt {isin})")
+    pts = []
+    for t, v in (d.get("series") or {}).get("history", {}).get("data") or []:
+        ts = dt.datetime.fromtimestamp(t / 1000, TZ)
+        if v and float(v) > 0:
+            pts.append((ts.date(), float(v), ts))
+    if not pts:
+        raise RuntimeError("Lang & Schwarz: keine Kurse")
+    last = {}
+    for d_, v, ts in sorted(pts, key=lambda x: x[2]):
+        last[d_] = (d_, v, ts)                              # je Tag der letzte Kurs
+    return [last[k] for k in sorted(last)]
+
+
+def ls_overlay(prev, pts, hist):
+    """Letzter wikifolio-Stand + Kurse von L&S -> Zeile mit aktuellem Kurs, Wertentwicklung, Höchststand, max. Verlust."""
+    key = prev["key"]
+    old = sorted((r["date"], float(r["price"])) for r in hist if r.get("key") == key and r.get("price") not in (None, "")
+                 and r.get("src") != "ls")
+    d, p, ts = pts[-1]
+    wf_asof = prev.get("ls", {}).get("wf_asOf") or prev.get("asOf") or ""
+    ref = [v for dd, v in old if dd <= wf_asof] or [float(prev["price"])]
+    if not 0.5 <= pts[0][1] / ref[-1] <= 2:              # grobe Prüfung gegen Einheiten-/Instrumentfehler
+        raise RuntimeError(f"Lang & Schwarz: Kurs {pts[0][1]:.2f} passt nicht zum letzten wikifolio-Stand {ref[-1]:.2f}")
+    if any(not 0.6 <= b[1] / a[1] <= 1.6 for a, b in zip(pts, pts[1:])):
+        raise RuntimeError("Lang & Schwarz: unplausibler Tagessprung (über 40 %)")
+    series = {r["date"]: float(r["price"]) for r in sorted(hist, key=lambda r: r.get("src") != "ls")   # wikifolio vor L&S
+              if r.get("key") == key and r.get("price") not in (None, "")}
+    series.update({x[0].isoformat(): x[1] for x in pts})
+    hwm, ml = float(prev.get("high_watermark") or 100), float(prev.get("max_loss") or 0)
+    for _, v, _ in pts:
+        hwm = max(hwm, v)
+        ml = min(ml, v / hwm - 1)
+
+    def at_or_before(day):
+        c = [v for dd, v in sorted(series.items()) if dd <= day]
+        return c[-1] if c else None
+    created = prev.get("created") or ""
+    y0 = at_or_before(f"{d.year - 1}-12-31") if created[:4] < str(d.year) else 100.0
+    m0 = at_or_before((d - dt.timedelta(days=30)).isoformat()) if created <= (d - dt.timedelta(days=30)).isoformat() else None
+    row = {k: v for k, v in prev.items() if k != "ls"}
+    row.update(price=p, perf_since_start=p / 100 - 1, high_watermark=hwm, max_loss=ml,
+               perf_ytd=(p / y0 - 1) if y0 else None, perf_1m=(p / m0 - 1) if m0 else None, asOf=d.isoformat())
+    row["ls"] = {"time": ts.isoformat(timespec="minutes"), "wf_asOf": wf_asof,
+                 "fields": ["price", "perf_since_start", "perf_ytd", "perf_1m", "high_watermark", "max_loss"]}
+    return row
+
+
 def wikifolios(only=None):
     prev = {}
     try:
@@ -503,7 +565,7 @@ def wikifolios(only=None):
             continue
         old = PREV_HEALTH.get(sid, {})
         tried = old.get("tried")
-        blocked = old.get("status") in BAD and str(old.get("detail", "")).startswith(WF_BLOCKED) and tried and k in prev
+        blocked = old.get("status") in BAD + ("warn",) and str(old.get("detail", "")).startswith(WF_BLOCKED) and tried and k in prev
         due, nxt = wf_due(tried) if blocked else (True, None)         # gesperrt: neuer Versuch im selben Takt, nachts nicht
         if blocked and not due:
             mark(sid, nm, "wikifolio.com", "fallback", f"{WF_BLOCKED} → letzter Stand bleibt; nächster Abruf ab {nxt:%H:%M} Uhr",
@@ -533,15 +595,46 @@ def wikifolios(only=None):
                 rows.append(prev[k])
     if not rows:
         raise RuntimeError("kein wikifolio ladbar")
-    rows = [apply_manual(r) for r in rows]
-    wjson("wikifolios.json", rows)
-    cols = ["date", "key", "price", "perf_since_start", "max_loss", "reservations", "capital_eur", "watchlistings", "invested",
-            "high_watermark"]
-    old = []
+    hist_old = []
     if os.path.exists(HIST):
         with open(HIST, encoding="utf-8") as f:
-            old = [r for r in csv.DictReader(f) if not (r["date"] == NOW.date().isoformat() and r["key"] in {x["key"] for x in fresh})]
-    new = old + [{"date": NOW.date().isoformat(), **{c: r.get(c) for c in cols[1:]}} for r in fresh]
+            hist_old = list(csv.DictReader(f))
+    ls_rows = []
+    for i, r in enumerate(rows):
+        sid = f"wf_{r['key']}"
+        h = HEALTH.get(sid) or {}
+        if r["key"] not in LS or h.get("status") not in ("fallback", "error"):
+            continue
+        try:
+            pts = ls_prices(*LS[r["key"]])
+            nr = ls_overlay(r, pts, hist_old)
+        except Exception as e:
+            h["detail"] = f"{h.get('detail', '')}; Rückfall Lang & Schwarz: {reason(e)}"
+            continue
+        rows[i] = nr
+        wf_d = dt.date.fromisoformat(nr["ls"]["wf_asOf"])
+        h.update(status="warn", via="Lang & Schwarz Exchange (Emittent)", data_asof=nr["asOf"],
+                 detail=f"{h.get('detail', '').split(' → ')[0]} → Kurs, Wertentwicklung, Höchststand und max. Verlust von "
+                        f"Lang & Schwarz (Mitte Geld/Brief, {dt.datetime.fromisoformat(nr['ls']['time']):%d.%m. %H:%M} Uhr); "
+                        f"übrige Kennzahlen Stand {wf_d:%d.%m.}")
+        ERRORS[:] = [x for x in ERRORS if not x.startswith(h.get("name", "") + ":")]
+        last_hist = max((x["date"] for x in hist_old if x.get("key") == r["key"] and x.get("src") != "ls"), default="")
+        for d_, v, _ in pts:
+            if d_.isoformat() > last_hist:
+                ls_rows.append({"date": d_.isoformat(), "key": r["key"], "price": v, "perf_since_start": v / 100 - 1,
+                                "high_watermark": nr["high_watermark"] if d_ == pts[-1][0] else "", "src": "ls"})
+    rows = [apply_manual(r) for r in rows]
+    wjson("wikifolios.json", rows)
+    # src = "ls": Kurs von Lang & Schwarz (wikifolio.com gesperrt); übrige Spalten dort leer. Eine L&S-Zeile wird ersetzt,
+    # sobald wikifolio.com für den Tag wieder liefert; L&S füllt nur Tage nach dem letzten wikifolio-Stand.
+    cols = ["date", "key", "price", "perf_since_start", "max_loss", "reservations", "capital_eur", "watchlistings", "invested",
+            "high_watermark", "src"]
+    today = NOW.date().isoformat()
+    fresh_keys = {x["key"] for x in fresh}
+    ls_keys = {(x["date"], x["key"]) for x in ls_rows}
+    old = [r for r in hist_old if not (r["date"] == today and r["key"] in fresh_keys)
+           and not (r.get("src") == "ls" and (r["key"] in fresh_keys and r["date"] >= today or (r["date"], r["key"]) in ls_keys))]
+    new = old + ls_rows + [{"date": today, **{c: r.get(c) for c in cols[1:-1]}, "src": ""} for r in fresh]
     new.sort(key=lambda r: (r["date"], r["key"]))
     with open(HIST, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, restval=""); w.writeheader(); w.writerows(new)
