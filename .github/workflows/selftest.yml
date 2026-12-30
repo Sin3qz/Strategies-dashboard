@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PY_PKGS: "pandas>=2.2,<4 numpy>=1.26,<3 pandas_market_calendars>=4.4,<6 yahooquery>=2.4.1,<3"
+  PY_PKGS: "pandas>=2.2,<4 numpy>=1.26,<3 pandas_market_calendars>=4.4,<6"
   PLAYWRIGHT: "playwright@1.49.1"
 
 jobs:
@@ -38,7 +38,11 @@ jobs:
           node-version: "22"
       - name: Abhaengigkeiten
         run: |
-          pip install $PY_PKGS || (sleep 30 && pip install $PY_PKGS)
+          # Yahoo-Bibliotheken: vom Wächter getestete Versionen (dashboard-data/yahoo_pins.txt), sonst feste Rückfallwerte
+          YF=$(grep -m1 -E '^yfinance==[0-9][0-9A-Za-z.]*$' dashboard-data/yahoo_pins.txt || echo 'yfinance==1.9.0')
+          YQ=$(grep -m1 -E '^yahooquery==[0-9][0-9A-Za-z.]*$' dashboard-data/yahoo_pins.txt || echo 'yahooquery==2.4.1')
+          echo "Yahoo-Bibliotheken: $YF $YQ"
+          pip install $PY_PKGS "$YF" "$YQ" || (sleep 30 && pip install $PY_PKGS "$YF" "$YQ")
           npm install --no-save --prefix "$RUNNER_TEMP/pw" "$PLAYWRIGHT" && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Skripte uebersetzbar
         run: python3 -m py_compile dashboard-data/*.py tests/*.py
@@ -68,7 +72,11 @@ jobs:
           node-version: "22"
       - name: Abhaengigkeiten
         run: |
-          pip install $PY_PKGS || (sleep 30 && pip install $PY_PKGS)
+          # Yahoo-Bibliotheken: vom Wächter getestete Versionen (dashboard-data/yahoo_pins.txt), sonst feste Rückfallwerte
+          YF=$(grep -m1 -E '^yfinance==[0-9][0-9A-Za-z.]*$' dashboard-data/yahoo_pins.txt || echo 'yfinance==1.9.0')
+          YQ=$(grep -m1 -E '^yahooquery==[0-9][0-9A-Za-z.]*$' dashboard-data/yahoo_pins.txt || echo 'yahooquery==2.4.1')
+          echo "Yahoo-Bibliotheken: $YF $YQ"
+          pip install $PY_PKGS "$YF" "$YQ" || (sleep 30 && pip install $PY_PKGS "$YF" "$YQ")
           npm install --no-save --prefix "$RUNNER_TEMP/pw" "$PLAYWRIGHT" && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
       - name: Daten neu berechnen (wie die Action, ohne Push und Commit)
         env:
@@ -101,6 +109,8 @@ jobs:
           EOF
       - name: Datenpruefung (frisch gerechnet)
         run: python3 tests/check_data.py
+      - name: Yahoo-Bibliotheken liefern dieselben Kurse (yfinance gegen yahooquery)
+        run: python3 tests/yahoo_libs.py
       - name: Signal-Abgleich (Bot-Code, Bot-Status, eigene Nachrechnung)
         run: python3 tests/verify_signals.py "$RUNNER_TEMP/work"
       - name: Browser-Test (frisch gerechnet)

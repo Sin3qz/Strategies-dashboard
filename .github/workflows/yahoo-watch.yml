@@ -1,0 +1,52 @@
+name: Yahoo-Bibliotheken prüfen
+
+# Wöchentlich: gibt es neue Versionen von yfinance / yahooquery? Eine neue Version wird erst getestet, wenn sie seit 7 Tagen
+# die neueste ist, und nur übernommen (dashboard-data/yahoo_pins.txt), wenn sie für alle Signal- und Produktwerte dieselben
+# Kurse liefert wie bisher. Alle Bots lesen diese Datei beim nächsten Lauf. Ergebnis: data/yahoo_watch.json -> Datenstatus.
+# Details: dashboard-data/yahoo_watch.py
+on:
+  schedule:
+    - cron: "23 4 * * 6"          # samstags 04:23 UTC (keine Bot-Läufe, Märkte zu)
+  workflow_dispatch:
+    inputs:
+      force_test:
+        description: "Neueste Versionen jetzt testen (auch wenn jünger als 7 Tage)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yahoo-watch              # eigene Warteschlange: verdrängt nie einen wartenden Aktualisierungslauf
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.PAT_PUSH || github.token }}
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Neue Versionen prüfen und testen
+        run: python3 dashboard-data/yahoo_watch.py ${{ inputs.force_test && '--force-test' || '' }}
+      - name: Commit und Push
+        run: |
+          git config --global user.name "Sin3qz"
+          git config --global user.email "patrickdietrich2@gmail.com"
+          git add data/yahoo_watch.json dashboard-data/yahoo_pins.txt
+          git diff --cached --quiet && echo "Keine Aenderung" && exit 0
+          MSG="Yahoo-Bibliotheken geprüft"
+          git diff --cached --quiet -- dashboard-data/yahoo_pins.txt || MSG="Yahoo-Bibliotheken: neue getestete Version übernommen"
+          git commit -m "$MSG"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep 15
+          done
+          exit 1

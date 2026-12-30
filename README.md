@@ -91,11 +91,33 @@ Bleibt das Lebenszeichen länger als Period + Grace aus, schickt healthchecks.io
 
 ## Kursabgleich mit zweiter Quelle
 Alle Bots rechnen nur mit Yahoo-Kursen. `dashboard-data/pricecheck.py` vergleicht bei jedem Lauf die Yahoo-Schlusskurse der
-letzten 10 Handelstage jedes Signalwerts mit Nasdaq.com (US-ETFs, Nasdaq-100) bzw. Coinbase (Bitcoin); Toleranz 0,5 %
-(Bitcoin 1 %). Gold-Future und S&P 500 Total Return über die Tagesrendite von GLD bzw. SPY (4 % bzw. 1,2 %: über der größten
-Differenz 2023–2026, erkennt grobe Fehler). Sensex und EMU Value (Xetra): nur Prüfung, ob der Kurs aktuell ist. Ergebnis in
-`data/price_check.json`, Karte „Kursabgleich“ auf der Seite Signale und Zeile im Datenstatus; Abweichung oder fehlender
-Yahoo-Schluss → ntfy-Push (einmal je Wert und Tag).
+letzten 10 Handelstage jedes Signalwerts mit einer zweiten Quelle:
+- Nasdaq-100 (^NDX) mit **FRED** (St. Louis Fed, Reihe NASDAQ100), Toleranz 0,1 %;
+- S&P 500 Total Return (^SP500TR) über die Tagesrendite mit FRED SP500, Toleranz 0,1 % (größte Differenz 2022–2026: 0,036 %);
+- Bitcoin mit **Coinbase** (UTC-Tagesschluss), Toleranz 1 %;
+- alle übrigen (US-ETFs, Gold-Future, Sensex, Xetra) mit der **zweiten Bibliothek** (yfinance gegen yahooquery), Toleranz
+  0,01 %. Das findet Fehler beim Abruf und Einlesen (verschobene Tage, Lücken, falsche Bereinigung), nicht aber Fehler in
+  Yahoos Daten selbst – dafür gibt es keine frei abrufbare unabhängige Quelle (Nasdaq.com sperrt automatische Abrufe und
+  wird nicht mehr abgefragt). Sensex: yahooquery 2.x verschiebt ^BSESN seit 24.10.2022 um einen Handelstag (bekannter
+  Fehler, siehe unten); solange yahooquery 2.x im Einsatz ist, ist dieser Vergleich ausgesetzt.
+Ergebnis in `data/price_check.json`, Karte „Kursabgleich“ auf der Seite Signale und Zeile im Datenstatus; Abweichung oder
+fehlender Yahoo-Schluss → ntfy-Push (einmal je Wert und Tag).
+
+## Yahoo-Bibliotheken (robust gegen Updates)
+Bots und Dashboard laden Kurse über `yahoo_compat.py` (gleiche Datei in allen fünf Repos: hier `dashboard-data/`, in den
+Bots `strategies/`): zuerst **yfinance**, fällt das aus oder liefert Unplausibles, **yahooquery** (2.x mit `Ticker` und
+3.x mit `Client` werden beide erkannt). Ein Rückfall steht in den `dataWarnings` der Bots und im Datenstatus.
+- **Feste Versionen:** alle Workflows installieren genau die Versionen aus `dashboard-data/yahoo_pins.txt` (die Bots lesen
+  die Datei von main dieses Repos); fehlt sie, gelten feste Rückfallwerte, scheitert die Installation, die letzte bekannte
+  gute Spanne. Ein neues Release kann so nie unbemerkt einen Lauf brechen (wie yahooquery 3.0 am 29.12.2026).
+- **Wächter:** `.github/workflows/yahoo-watch.yml` (samstags 04:23 UTC und von Hand) mit `dashboard-data/yahoo_watch.py`:
+  neue Version bei PyPI → frühestens nach 7 Tagen in getrennten Umgebungen gegen die bisherige getestet (25 Ticker, ganze
+  Historie, bereinigt und unbereinigt, Kursabfrage). Gleiche Kurse → wird in `yahoo_pins.txt` übernommen, sonst abgelehnt
+  (Grund in `data/yahoo_watch.json`). Datenstatus-Zeile „Yahoo-Bibliotheken“: installierte Versionen, Rückfälle, Ergebnis.
+- **Selbsttest:** `tests/yahoo_libs.py` (im Gesamtlauf) vergleicht beide Bibliotheken über die ganze Historie.
+- **Bekannter Fehler:** yahooquery 2.x schiebt die Diwali-Sondersitzung vom 24.10.2022 (18:15 Ortszeit) auf den 25.10.;
+  dadurch liegt ^BSESN ab dort einen Handelstag zu spät und der jüngste Schluss fehlt. yfinance und yahooquery 3.x sind
+  richtig. Eingetragen in `yahoo_compat.KNOWN`.
 
 ## Selbsttest
 `.github/workflows/selftest.yml` läuft bei jedem Pull Request, sonntags 09:17 UTC und von Hand:
@@ -104,7 +126,7 @@ Yahoo-Schluss → ntfy-Push (einmal je Wert und Tag).
   Browser-Test (`tests/smoke.js`: jede Seite auf Handy und Desktop, keine Skriptfehler, kein „NaN“, kein Querscrollen).
 - **Gesamtlauf:** `refresh.py` wie in der Action (ohne Push, ohne Bot-Anstoß, ohne Commit), danach Datenprüfung,
   **Signal-Abgleich** (`tests/verify_signals.py`: Tagessignal = Monatsentscheidung, gehaltene Position = Statusdatei des
-  Bots, alle Werte der Herleitung unabhängig aus Yahoo nachgerechnet) und Browser-Test auf den frischen Daten.
+  Bots, alle Werte der Herleitung unabhängig aus Yahoo nachgerechnet) und Browser-Test auf den frischen Daten; dazu `tests/yahoo_libs.py` (beide Yahoo-Bibliotheken gleich).
 Lokal: `python3 -m unittest discover -s tests`, `python3 tests/check_data.py`, `node tests/smoke.js`,
 `python3 tests/verify_signals.py <Arbeitsordner von refresh.py>`.
 Die vier Bot-Repos haben einen eigenen Selbsttest (`selftest.yaml`, `tests/selftest.py`): Bot-Lauf ohne Secrets,

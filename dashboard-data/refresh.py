@@ -561,7 +561,7 @@ MANIFEST = {
     "cash_watch": ("cash_watch.json", "Cash-Wächter", "Geschätztes Cash je wikifolio nach Gebühren seit dem letzten Handel bzw. deiner Eingabe, Reserve für 2 Handelstage, Auffüll-Vorschlag (cashwatch.py)."),
     "risk": ("risk.csv", "Risiko-Verlauf", "Drawdown (Abstand zum eigenen bisherigen Hoch) und Tage seit diesem Hoch je Strategie aus den Tageswerten, ausgedünnt wie equity.csv."),
     "execution": ("execution.json", "Ausführungskontrolle", "Je wikifolio: entspricht dein zuletzt gespeicherter Stand dem Bot-Soll nach dem letzten Bot-Handel? Umschichtungsbedarf in Prozentpunkten (execwatch.py)."),
-    "price_check": ("price_check.json", "Kursabgleich", "Yahoo-Schlusskurse der Signalwerte gegen Nasdaq.com bzw. Coinbase (letzte 10 Handelstage, pricecheck.py)."),
+    "price_check": ("price_check.json", "Kursabgleich", "Yahoo-Schlusskurse der Signalwerte gegen FRED (Nasdaq-100, S&P 500), Coinbase (Bitcoin) bzw. die zweite Bibliothek (übrige Werte; letzte 10 Handelstage, pricecheck.py)."),
     "health": ("health.json", "Datenstatus", "Status jeder Datenquelle des letzten Laufs: ok, mit Wiederholung geladen, Warnung, letzter Stand (Rückfallebene) oder Fehler, mit Grund, Weg und letztem Erfolg."),
     "build": ("build.json", "Letzte Aktualisierung", "Zeitpunkt des letzten Laufs der Aktualisierung und Quellen, die dabei nicht geladen werden konnten."),
     "wikifolios": ("wikifolios.json", "wikifolio-Kennzahlen",
@@ -704,6 +704,9 @@ def gtaa3x():
     """Vergleichsmodell 3xGTAA (kein Bot): Monatsentscheidungen mit den levGTAA-Bot-Funktionen -> WORK/decisions_3xgtaa.csv.
     Fehler hier halten die Performance der vier Bots nicht auf (equity.run laesst 3xGTAA dann weg und meldet es)."""
     try:
+        meta = os.path.join(WORK, "decisions_3xgtaa.csv.meta.json")
+        if os.path.exists(meta):
+            os.remove(meta)                                    # nie alte Ersatz-Hinweise weitergeben
         d, _ = clone("levgtaa-signalbot")
         attempt(lambda: subprocess.run([sys.executable, os.path.join(HERE, "gtaa3x.py"), d, os.path.join(WORK, "decisions_3xgtaa.csv")],
                                        check=True, timeout=900), 2, "3xGTAA")
@@ -744,12 +747,15 @@ def performance(equity):
     gtaa1x_long()
     try:
         issues, n = attempt(lambda: equity.run(WORK, OUT), 2, "Performance")
+        import yahoo_compat as YC
+        issues = list(issues or []) + [f"Yahoo: {x}" for x in YC.NOTES if f"Yahoo: {x}" not in (issues or [])]
+        via = "Yahoo (" + (", ".join(sorted({v for v in YC.USED.values() if v})) or "yfinance/yahooquery") + ")"
         for x in issues or []:
             print("Hinweis Kursdaten:", x)
         cached = [f"{LABEL_DAILY.get(m, m)} mit den gesicherten Entscheidungen bis {deDate(d)} "
                   f"({'Tagessignal' if m in {x[1] for x in DAILY} else 'Neuberechnung'} ausgefallen)" for m, d in CACHED.items()]
         mark("perf", "Performance (Produktkurse Yahoo)", "Performance", "warn" if cached else "ok" if n == 1 else "retry_ok",
-             "; ".join(cached + list(issues or [])) or ("" if n == 1 else f"gerechnet im {n}. Versuch"), "Yahoo (yahooquery)", n,
+             "; ".join(cached + list(issues or [])) or ("" if n == 1 else f"gerechnet im {n}. Versuch"), via, n,
              NOW.date().isoformat())
     except Exception as e:
         traceback.print_exc()
@@ -791,6 +797,38 @@ PC_WHY = {"TimeoutError": "keine Antwort, Zeitüberschreitung", "HTTPError": "Fe
           "URLError": "keine Verbindung", "RuntimeError": "keine Kurse geliefert"}
 
 
+def yahoo_libs():
+    """Datenstatus-Zeile „Yahoo-Bibliotheken“: installierte Versionen, Weg der Kurse, Ergebnis des Wächters (yahoo_watch.py)."""
+    import yahoo_compat as YC
+    import yahoo_watch as YW
+    ver, pins = YC.versions(), YW.read_pins()
+    w = load_prev("yahoo_watch.json", {}) or {}
+    parts = [" · ".join(f"{k} {v or 'fehlt'}" for k, v in ver.items())]
+    st = "ok"
+    off = [k for k in YW.LIBS if pins.get(k) and ver.get(k) != pins.get(k)]
+    if off:
+        st = "warn"
+        parts.append("installiert ≠ getestet (" + ", ".join(f"{k}: {pins[k]}" for k in off) + ") – Rückfall-Installation")
+    if YC.NOTES:
+        st = "warn"
+        parts.append("Rückfallweg genutzt: " + "; ".join(YC.NOTES[:2]))
+    for k, r in (w.get("libs") or {}).items():
+        if r.get("state") in ("wartet", "übernommen", "abgelehnt", "fehler") and r.get("detail"):
+            parts.append(r["detail"])
+        if r.get("state") in ("abgelehnt", "fehler"):
+            st = "warn"
+    chk = w.get("checked")
+    if chk:
+        age = (NOW - dt.datetime.fromisoformat(chk)).days
+        parts.append(f"Wächter zuletzt {dt.datetime.fromisoformat(chk).astimezone(TZ):%d.%m. %H:%M}")
+        if age > 15:
+            st = "warn"
+            parts.append(f"Wächter seit {age} Tagen nicht gelaufen")
+    else:
+        parts.append("Wächter noch nicht gelaufen")
+    mark("yahoo", "Yahoo-Bibliotheken", "Signal-Kurse", st, " · ".join(parts), "yahoo_compat / yahoo_watch", 1, NOW.date().isoformat())
+
+
 def price_check(seen, sent):
     """Kursabgleich mit zweiter Quelle (pricecheck.py) -> price_check.json, Datenstatus, ntfy je neuer Abweichung."""
     import pricecheck as PC
@@ -807,7 +845,7 @@ def price_check(seen, sent):
         why = sorted({str(r.get("note", "")).rsplit("(", 1)[-1].rstrip(")") for r in unr})
         det += (f" (seit {dt.datetime.fromisoformat(since):%d.%m. %H:%M} Uhr; "
                 + ", ".join(PC_WHY.get(w, w) for w in why) + ")")
-    mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", st, det, "Nasdaq.com / Coinbase", 1, cal["last_close"])
+    mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", st, det, "FRED / Coinbase / 2. Bibliothek", 1, cal["last_close"])
     if since:
         HEALTH["pricecheck"]["unr_since"] = since
     for r in rows:
@@ -920,12 +958,17 @@ def main():
     except Exception as e:
         traceback.print_exc()
         mark("pricecheck", "Kursabgleich (2. Quelle)", "Signal-Kurse", "warn", f"Abgleich nicht gelaufen: {reason(e)}", "", 1, None)
+    try:
+        yahoo_libs()
+    except Exception as e:
+        traceback.print_exc()
+        mark("yahoo", "Yahoo-Bibliotheken", "Signal-Kurse", "warn", f"Prüfung nicht gelaufen: {reason(e)}", "", 1, None)
     cutoff = (NOW.date() - dt.timedelta(days=40)).isoformat()                # alte Kurs-Schlüssel vergessen
     seen = {k for k in seen if not k.startswith(("px_", "pxm_")) or k.rsplit("_", 1)[-1] >= cutoff}
     if "push" in HEALTH and sent:
         push_status(sent)
 
-    order = ["kick"] + [f"bot_{k}" for k in REPOS] + [f"daily_{m}" for _, m, _ in DAILY] + ["pricecheck"] + [f"wf_{k}" for k in WIKIFOLIOS] + ["perf", "push"]
+    order = ["kick"] + [f"bot_{k}" for k in REPOS] + [f"daily_{m}" for _, m, _ in DAILY] + ["pricecheck", "yahoo"] + [f"wf_{k}" for k in WIKIFOLIOS] + ["perf", "push"]
     health = sorted(HEALTH.values(), key=lambda h: order.index(h["id"]) if h["id"] in order else 99)
     worst = "error" if any(h["status"] == "error" for h in health) else "fallback" if any(h["status"] == "fallback" for h in health) \
         else "warn" if any(h["status"] == "warn" for h in health) else "retry_ok" if any(h["status"] == "retry_ok" for h in health) else "ok"

@@ -39,11 +39,20 @@ def days(start, n):
 class PriceCheck(unittest.TestCase):
     LAST = dt.date(2026, 12, 4)              # Freitag
     TODAY = dt.date(2026, 12, 6)
+    FRED = {sym: t for t, (_, _, _, src, sym, _) in PC.SIGNALS.items() if src == "fred"}
 
-    def run_check(self, yahoo, other, coin=None):
-        series = {}
-        with mock.patch.object(PC, "yahoo", return_value=yahoo), \
-                mock.patch.object(PC, "nasdaq", side_effect=lambda s, c, st: other(s)), \
+    def run_check(self, yahoo, other, coin=None, used="yfinance", lib_name="yahooquery2"):
+        """other(t) -> zweite Quelle für den Yahoo-Ticker t (FRED bzw. zweite Bibliothek); OSError = nicht erreichbar"""
+        lib_t = [t for t, v in PC.SIGNALS.items() if v[3] == "lib"]
+        lib = {}
+        for t in lib_t:
+            try:
+                lib[t] = other(t)
+            except OSError:
+                pass
+        with mock.patch.object(PC, "yahoo", return_value=(yahoo, {t: used for t in PC.SIGNALS})), \
+                mock.patch.object(PC, "other_lib", return_value=(lib, {t: lib_name for t in lib})), \
+                mock.patch.object(PC, "fred", side_effect=lambda s, st: other(self.FRED[s])), \
                 mock.patch.object(PC, "coinbase", side_effect=lambda p, st: coin if coin is not None else other(p)):
             rows = PC.check(self.LAST, self.TODAY)
         return {r["ticker"]: r for r in rows}
@@ -54,29 +63,36 @@ class PriceCheck(unittest.TestCase):
         px = {t: {x: 100 + i for i, x in enumerate(d)} for t in PC.SIGNALS}
         btc = {self.LAST + dt.timedelta(days=k): 90000.0 + k for k in range(-25, 2)}   # inkl. Sa 05.12. (und So 06.12. = heute)
         px["BTC-USD"] = btc
-        nas = {s[0]: {x: 100 + i for i, x in enumerate(d)} for _, _, _, src, s, _ in PC.SIGNALS.values() if src == "nasdaq"}
-        return d, px, nas, btc
+        oth = {t: {x: 100 + i for i, x in enumerate(d)} for t in PC.SIGNALS if t != "BTC-USD"}
+        return d, px, oth, btc
 
     def test_all_equal(self):
-        d, px, nas, btc = self.base()
-        rows = self.run_check(px, lambda s: nas[s], coin=dict(btc))
+        d, px, oth, btc = self.base()
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc))
         self.assertEqual(rows["TLT"]["status"], "ok")
         self.assertEqual(rows["TLT"]["date"], self.LAST.isoformat())
         self.assertEqual(rows["TLT"]["days"], PC.WINDOW)
+        self.assertIn("zweite Bibliothek", rows["TLT"]["source"])
+        self.assertEqual(rows["^NDX"]["source"], "FRED (NASDAQ100)")
         self.assertEqual(rows["^SP500TR"]["status"], "ok")      # Tagesrendite gleich
         self.assertEqual(rows["BTC-USD"]["status"], "ok")
         self.assertEqual(rows["BTC-USD"]["date"], "2026-12-05")  # UTC-Tagesschluss Samstag, nicht der laufende Sonntag
-        self.assertEqual(rows["^BSESN"]["status"], "na")
+        self.assertEqual(rows["^BSESN"]["status"], "na")        # yahooquery 2.x: bekannter Datumsfehler -> ausgesetzt
         self.assertFalse(rows["^BSESN"]["stale"])
         st, txt = PC.summary(list(rows.values()))
         self.assertEqual(st, "ok")
-        self.assertTrue(txt.startswith("14 Werte gleich"), txt)
+        self.assertTrue(txt.startswith("15 Werte gleich"), txt)
+
+    def test_bsesn_compared_without_yahooquery2(self):
+        d, px, oth, btc = self.base()
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc), lib_name="yahooquery3")
+        self.assertEqual(rows["^BSESN"]["status"], "ok")
 
     def test_deviation_and_alert_window(self):
-        d, px, nas, btc = self.base()
+        d, px, oth, btc = self.base()
         px["TLT"] = dict(px["TLT"]); px["TLT"][d[-2]] *= 1.01            # 1 % daneben am vorletzten Tag
         px["QQQ"] = dict(px["QQQ"]); px["QQQ"][d[-8]] *= 0.99            # alter Fehler: angezeigt, aber kein Push mehr
-        rows = self.run_check(px, lambda s: nas[s], coin=dict(btc))
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc))
         t = rows["TLT"]
         self.assertEqual(t["status"], "warn")
         self.assertEqual([b["date"] for b in t["recent_bad"]], [d[-2].isoformat()])
@@ -90,46 +106,49 @@ class PriceCheck(unittest.TestCase):
         self.assertIn("US-Treasury 20y+: Yahoo weicht +1.00 %", txt)
 
     def test_within_tolerance(self):
-        d, px, nas, btc = self.base()
-        px["TLT"] = dict(px["TLT"]); px["TLT"][d[-1]] *= 1.004           # 0,4 % < 0,5 %
-        rows = self.run_check(px, lambda s: nas[s], coin=dict(btc))
+        d, px, oth, btc = self.base()
+        px["TLT"] = dict(px["TLT"]); px["TLT"][d[-1]] *= 1.00005         # 0,005 % < 0,01 %
+        px["^NDX"] = dict(px["^NDX"]); px["^NDX"][d[-1]] *= 1.0008       # 0,08 % < 0,1 % (FRED)
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc))
         self.assertEqual(rows["TLT"]["status"], "ok")
+        self.assertEqual(rows["^NDX"]["status"], "ok")
 
     def test_missing_day_but_not_newest(self):
-        d, px, nas, btc = self.base()
+        d, px, oth, btc = self.base()
         px["EEM"] = {k: v for k, v in px["EEM"].items() if k != d[-3]}
         px["IEF"] = {k: v for k, v in px["IEF"].items() if k != d[-1]}    # jüngster Tag fehlt: kommt bei Yahoo oft später
-        rows = self.run_check(px, lambda s: nas[s], coin=dict(btc))
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc))
         self.assertEqual(rows["EEM"]["missing"], [d[-3].isoformat()])
         self.assertEqual(rows["EEM"]["status"], "warn")
         self.assertEqual(rows["IEF"]["missing"], [])
         self.assertEqual(rows["IEF"]["status"], "ok")
 
-    def test_return_proxy(self):
-        d, px, nas, btc = self.base()
-        # Gold-Future: Tagesrendite +5 % gegen GLD (Toleranz 4 %) -> Warnung; Kursniveau spielt keine Rolle
-        g = {x: 2000.0 + i for i, x in enumerate(d)}
-        g[d[-1]] = g[d[-2]] * 1.05 + 1
-        px["GC=F"] = g
-        rows = self.run_check(px, lambda s: nas[s], coin=dict(btc))
-        self.assertEqual(rows["GC=F"]["status"], "warn")
-        self.assertEqual(rows["GC=F"]["kind"], "ret")
+    def test_return_check_sp500tr(self):
+        d, px, oth, btc = self.base()
+        # S&P 500 TR gegen FRED SP500: Tagesrendite +0,5 % daneben (Toleranz 0,1 %) -> Warnung; Kursniveau egal
+        g = {x: 5000.0 + i for i, x in enumerate(d)}
+        g[d[-1]] = g[d[-2]] * 1.005 + 1
+        px["^SP500TR"] = g
+        rows = self.run_check(px, lambda t: oth[t], coin=dict(btc))
+        self.assertEqual(rows["^SP500TR"]["status"], "warn")
+        self.assertEqual(rows["^SP500TR"]["kind"], "ret")
 
     def test_unreachable_and_stale(self):
-        d, px, nas, btc = self.base()
+        d, px, oth, btc = self.base()
         px["^BSESN"] = {k: v for k, v in px["^BSESN"].items() if k <= d[-6]}
 
-        def other(s):
-            if s == "TIP":
+        def other(t):
+            if t in ("TIP", "^NDX"):
                 raise OSError("down")
-            return nas[s]
+            return oth[t]
         rows = self.run_check(px, other, coin=dict(btc))
         self.assertEqual(rows["TIP"]["status"], "unreachable")
+        self.assertEqual(rows["^NDX"]["status"], "unreachable")
         self.assertTrue(rows["^BSESN"]["stale"])
         st, txt = PC.summary(list(rows.values()))
         self.assertEqual(st, "warn")
         self.assertIn("Sensex Indien: Yahoo-Kurs veraltet", txt)
-        self.assertIn("zweite Quelle nicht erreichbar für 1 von 14 Werten", txt)
+        self.assertIn("zweite Quelle nicht erreichbar für 2 von 15 Werten", txt)
 
 
 def write_json(path, obj):

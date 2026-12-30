@@ -85,11 +85,11 @@ WF_FEE_CERT, WF_FEE_PERF = 0.0095, 0.05   # wikifolio-Gebuehren beider wikifolio
 
 
 def load_prices(grid):
-    from yahooquery import Ticker
+    import yahoo_compat as YC                                  # yfinance, Rückfall yahooquery 2.x/3.x
     tick = sorted({p[2] for p in PRODUCTS.values()} | {t for t, _ in LAST_PX.values()} | {"EURUSD=X", "EURGBP=X", RF}
                   | {b for b, _, _ in PROXY.values()} | {b for b, _ in SPIKE_BASE.values()}
                   | {spec[0] for _, spec in CLEAN_FROM.values()})
-    h = Ticker(tick, asynchronous=True).history(period="max", interval="1d", adj_ohlc=True)
+    h = YC.history(tick, period="max", adj_ohlc=True, asynchronous=True)
     out, issues = {}, []
     for t in tick:
         try:
@@ -103,7 +103,7 @@ def load_prices(grid):
     # Juengste Tage gezielt nachladen: in der Antwort auf period="max" fehlt der letzte Tageskurs zeitweise (z. B. am
     # 31.10.2026 nachts bei QQQ3.L) – dann wuerde der Vortag fortgeschrieben und die Kurve verfaelscht
     try:
-        hr = Ticker(tick, asynchronous=True).history(period="1mo", interval="1d", adj_ohlc=True)
+        hr = YC.history(tick, period="1mo", adj_ohlc=True, asynchronous=True)
         for t in tick:
             try:
                 s = hr.loc[t]["close"]
@@ -173,10 +173,10 @@ def _quote_fill(tick, out, issues):
     ihn von dort ergaenzen: nur bei geschlossener Boerse, fuer einen Werktag nach dem letzten Historien-Tag und hoechstens
     bis heute. Waehrung wie in der Historie (Yahoo nennt beide gleich, z. B. GBp)."""
     try:
-        from yahooquery import Ticker
+        import yahoo_compat as YC
         from zoneinfo import ZoneInfo
         today = pd.Timestamp.now(tz=ZoneInfo("Europe/Berlin")).tz_localize(None).normalize()
-        q = Ticker([t for t in tick if t in out], asynchronous=True).price
+        q = YC.price([t for t in tick if t in out])
     except Exception as e:
         issues.append(f"Kursabfrage fuer fehlende Tagesschluesse nicht moeglich ({type(e).__name__})")
         return
@@ -417,6 +417,14 @@ def run(work, out_dir, grid_start="2009-01-01"):
     f3 = os.path.join(work, "decisions_3xgtaa.csv")              # Vergleichsmodell (gtaa3x.py); fehlt es, laufen die anderen weiter
     if os.path.exists(f3):
         dec["3xgtaa"] = pd.read_csv(f3)
+    pre_issues = []
+    try:                                                         # Ersatzreihen-Hinweise von gtaa3x.py (CL=F / ^STOXX50E)
+        with open(f3 + ".meta.json") as fh:
+            pre_issues += json.load(fh).get("notes", [])
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        pre_issues.append(f"3xGTAA: Quellen-Info nicht lesbar ({type(e).__name__})")
     last_signal = max(pd.Timestamp(d["date"].iloc[-1]) for d in dec.values())
     nxt = grid.searchsorted(last_signal, side="right")            # Handelstag nach dem letzten Signal (falls schon im Kalender)
     if nxt < len(grid):
@@ -425,6 +433,7 @@ def run(work, out_dir, grid_start="2009-01-01"):
     if os.path.exists(fl):
         dec["1xgtaa_long"] = pd.read_csv(fl)
     prices, last, issues, own, prices_long = load_prices(grid)
+    issues = pre_issues + issues
     series, proxy_until = {}, {}
     for m in ("levgtaa", "levtips"):
         series[m] = simulate(m, dec[m], prices, grid, own, issues)
