@@ -124,7 +124,7 @@ Alle Abwandlungen sind am Punkt 10/160 gerechnet. Angegeben ist die Sharpe-Diffe
 | Lookback 12 | −0,20 (z −2,1) | −0,30 (z −2,4) | schlechter |
 | Lookbacks 6/12 / 1/3/6 | −0,13 / −0,04 | −0,09 / −0,13 | schlechter |
 | Trend Kurs > SMA160 | −0,03 | −0,05 | gleichwertig |
-| Geldmarkt-Baustein = Cash (keine Scheinwechsel) | −0,01 | −0,01 | gleichwertig, Regel bleibt |
+| Geldmarkt-Baustein = Cash (keine Scheinwechsel) | −0,01 | −0,01 | gleichwertig; seit 30.12.2026 umgesetzt (Logikkorrektur, Abschnitt 4) |
 
 Kosten im Detail:
 
@@ -166,7 +166,18 @@ Varianten als Mittel der Nachbarschaft S 8/10/12 × L 150/160/170, Sharpe-Differ
 - Die Hürde bringt wenig, schadet aber nie (D ≈ A).
 - Die Wahl folgt daher der Logik: Die Hürde wird in der Signalwährung USD gemessen, Cash wird für einen Euro-Anleger in Euro gehalten.
 
-**Scheinwechsel:** Ein Wechsel nur zwischen Geldmarkt-Baustein und Cash ist seit XEON kein Handel mehr. Der Bot meldet ihn trotzdem und startet den Cooldown, genau wie im Backtest. Seit 06/2023 gab es keinen solchen Wechsel. Seit dem Bot-Update sagt die Meldung „kein Handel nötig“.
+**Scheinwechsel:** Ein Wechsel nur zwischen Geldmarkt-Baustein und Cash ist seit XEON kein Handel mehr. Bis 29.12.2026 hat der Bot ihn trotzdem gemeldet und den Cooldown gestartet, zuletzt am 17.12.2026 (Cash → 60 % Geldmarkt-Baustein; Sperre bis 31.12., ohne echten Handel).
+
+**Logikkorrektur 30.12.2026:** Der Platz des Geldmarkt-Bausteins zählt jetzt als Cash (`mm_as_cash` im Bot). Ein Tausch nur zwischen beiden ist keine Änderung: keine Meldung, kein Cooldown. Nachgerechnet mit dem Bot-Code auf Ersatzreihen 1997–2026 (EUR, 0,1 % je Seite, Kosten nur bei echtem Handel):
+
+| | 1997+ | 2008+ | 2014+ |
+|---|---|---|---|
+| Sharpe Nachbarschaft heute → ohne Schein-Sperre | 0,867 → 0,876 (z +0,8) | 0,968 → 0,970 (z +0,1) | 1,023 → 1,041 (z +0,6) |
+| Sharpe Punkt 10/160 | 0,849 → 0,871 (z +2,0) | 0,951 → 0,972 (z +1,2) | 1,004 → 1,037 (z +1,3) |
+
+- Etwa 0,5 Schein-Wechsel pro Jahr (15 seit 1997); an 2 % der Tage war dadurch eine andere Risiko-Allokation gehalten. In 6 von 8 betroffenen Jahren besser, in 2 schlechter.
+- Die Rechnung oben (A′, andere Ersatzreihen, Kosten auch auf Schein-Wechsel) kam auf −0,011 / −0,005 / +0,006. Beide nicht signifikant: Die Änderung folgt der Logik (Sperre nur nach echtem Handel), nicht der Statistik.
+- Live-Bot seit 06/2023: einziger Unterschied ist der 17.–29.12.2026 (gehalten bleibt 100 % XEON, die Sperre entfällt).
 
 ## 5. Überanpassung (frühere Tests, STUDIE.md)
 
