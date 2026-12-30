@@ -1538,6 +1538,18 @@
     resultChips(box, 'levgtaa', Object.fromEntries(A.map((a) => [a.asset, a.w])), x.cash);
   };
 
+  // Weicht das Tagessignal ab, obwohl die Sperre auf 0 steht, war dieser Schluss der letzte Sperrtag (sonst hätte der Bot
+  // schon gewechselt): erst der nächste Schluss ist frei, gehandelt wird am Handelstag danach.
+  const devTips = (e) => !!(e && e.today && e.today.state !== e.today.held);
+  const dev1x = (e) => {
+    if (!e || !e.today || !e.held) return false;
+    const w = (x) => Object.fromEntries(x.rows.filter((r) => r.asset !== 'CASH_USD').map((r) => [r.asset, r.w || 0]));   // Geldmarkt = XEON wie Cash
+    const a = w(e.today), b = w(e.held);
+    return Object.keys({...a, ...b}).some((k) => Math.abs((a[k] || 0) - (b[k] || 0)) > 1e-4);
+  };
+  const lockEnd = (e, dev) => !e.cooldown_now && dev;
+  const lockEndTxt = (e, n) => `Sperre endet mit diesem Schluss: Die Entscheidung auf den Schluss vom ${deDate(e.today.date)} war noch gesperrt (letzter der ${n} Sperrtage). Bleibt das Signal beim nächsten Schluss so, wechselt der Bot und handelt am Handelstag danach.`;
+
   // 1xGTAA: Top 2 nach Momentum als feste Plätze (40/60), Platz nur gefüllt bei Momentum > 0 und Trend
   const ex1x = (x, box, e, mode) => {
     const P = x.params, rows = x.rows;
@@ -1552,7 +1564,8 @@
     const lead = rows[0];
     if (lead && lead.r['1'] < 0) lines.push(`${NM(lead.asset)} steht trotz ${spct(lead.r['1'], 1)} im letzten Monat vorn, weil die Summe über ${P.lookbacks.join('/')} Monate zählt.`);
     if (x.next) lines.push(`Für diesen Schlusskurs gilt noch Momentum ${P.lookbacks.join('/')} und SMA${P.S} > SMA${P.L}; ab dem Schluss vom ${deDate(x.next.from)} rechnet der Bot mit Momentum ${x.next.lookbacks.join('/')} und SMA${x.next.S} > SMA${x.next.L}.`);
-    if (mode === 'today') lines.push(`Simuliert ohne Cooldown. Der Bot handelt nur, wenn die Sperre frei ist (aktuell ${e.cooldown_now ? `noch ${e.cooldown_now} Handelstage gesperrt` : 'frei'}).`);
+    if (mode === 'today') lines.push(lockEnd(e, dev1x(e)) ? `Simuliert ohne Cooldown. ${lockEndTxt(e, P.cooldown)}`
+      : `Simuliert ohne Cooldown. Der Bot handelt nur, wenn die Sperre frei ist (aktuell ${e.cooldown_now ? `noch ${e.cooldown_now} Handelstage gesperrt` : 'frei'}).`);
     else lines.push(`Entschieden auf dem Schluss vom ${deDate(x.date)}; danach ${P.cooldown} Handelstage Sperre. Aktuell ${e.cooldown_now ? `noch ${e.cooldown_now} Handelstage gesperrt` : 'frei – der Bot wechselt, sobald das Tagessignal abweicht'}.`);
     why(box, lines);
     resultChips(box, '1xgtaa', Object.fromEntries(rows.map((r) => [r.asset, r.w])), x.cash);
@@ -1570,7 +1583,7 @@
       `MARKT (100 % 3x S&P 500), wenn S&P 500 TR > SMA${S.sma} (${spct(S.dist, 2)} ${S.dist > 0 ? '✓' : '✗'}) UND TIPS > SMA${T.sma} (${spct(T.dist, 2)} ${T.dist > 0 ? '✓' : '✗'}) → ${m ? 'erfüllt' : 'nicht erfüllt'}.`,
       L && `3x IEF, wenn TIPS < SMA${T.sma} (${spct(T.dist, 2)} ${T.dist < 0 ? '✓' : '✗'}) UND TLT > SMA${L.sma} (${spct(L.dist, 2)} ${L.dist > 0 ? '✓' : '✗'}) → ${i ? 'erfüllt' : 'nicht erfüllt'}.`,
       `Sonst Cash (XEON). → Signal: ${{MARKET: 'MARKT (100 % 3x S&P 500)', IEF: '3x IEF (100 %)', CASH: '100 % Cash (XEON)'}[x.state]}.`,
-      mode === 'today' ? `Simuliert ohne Cooldown; gehalten wird ${{MARKET: 'Markt', IEF: '3x IEF', CASH: 'Cash (XEON)'}[x.held]}${e.cooldown_now ? `, noch ${e.cooldown_now} Handelstage Sperre` : ', Sperre frei'}.`
+      mode === 'today' ? `Simuliert ohne Cooldown; gehalten wird ${{MARKET: 'Markt', IEF: '3x IEF', CASH: 'Cash (XEON)'}[x.held]}${e.cooldown_now ? `, noch ${e.cooldown_now} Handelstage Sperre.` : lockEnd(e, devTips(e)) ? `. ${lockEndTxt(e, x.params.cooldown)}` : ', Sperre frei.'}`
         : `Gewechselt auf dem Schluss vom ${deDate(x.date)}; nach jedem Wechsel ${x.params.cooldown} Handelstage Sperre (aktuell ${e.cooldown_now ? `noch ${e.cooldown_now}` : 'frei'}).`,
     ]);
     if (x.next) why(box, [`Für diesen Schlusskurs gelten noch SMA${S.sma} (S&P) und SMA${T.sma} (TIPS); ab dem Schluss vom ${deDate(x.next.from)} rechnet der Bot mit SMA${x.next.spy_sma} und SMA${x.next.tips_sma}.`]);
@@ -1663,7 +1676,8 @@
     }
     if (rows.length >= 2) out.push({t: `Platz 1 ↔ 2: ${NM(rows[1].asset)} überholt ${NM(rows[0].asset)}`, now: `Momentum ${spct(rows[0].mom, 1)} vor ${spct(rows[1].mom, 1)}`,
       d: rows[0].mom - rows[1].mom, notrade: xeon(rows[0]) && xeon(rows[1]), dt: `Puffer ${pp(rows[0].mom - rows[1].mom)} Momentum`, f: `Quoten ${pct(P.weights[0], 0)}/${pct(P.weights[1], 0)} tauschen`});
-    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht, egal was kippt.` : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
+    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht, egal was kippt.`
+      : lockEnd(e, dev1x(e)) ? lockEndTxt(e, P.cooldown) : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
   };
   const kippTips = (x, e) => {
     const [S, T, L] = x.rows, st = (s, t, l) => s > 0 && t > 0 ? 'MARKET' : (L && t < 0 && l > 0 ? 'IEF' : 'CASH');
@@ -1675,7 +1689,8 @@
         dt: `${q.dist > 0 ? 'Puffer' : 'fehlt'} ${pp(q.dist, 2)} Kursbewegung (SMA bewegt sich kaum)`,
         f: flip === cur ? `allein ohne Wirkung (bleibt ${TX[cur]})` : `→ ${TX[flip]}`});
     });
-    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht.` : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
+    return {rows: out, note: e.cooldown_now ? `Sperre: noch ${e.cooldown_now} Handelstage – bis dahin handelt der Bot nicht.`
+      : lockEnd(e, devTips(e)) ? lockEndTxt(e, x.params.cooldown) : 'Sperre frei – kippt ein Schalter, handelt der Bot am nächsten Handelstag.'};
   };
   const kippMr = (x) => {
     const P = x.params, out = [];
