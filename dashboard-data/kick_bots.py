@@ -128,7 +128,8 @@ def decide(st, now, exp=None, last_run=None):
     # letzten Lauf ein neuer Tagesschluss abgeschlossen, nachrechnen (hoechstens einmal je neuem Bitcoin-Tag)
     btc_new = (st.get("btcFinal") is False and st.get("btcDate")
                and dt.date.fromisoformat(str(st["btcDate"])[:10]) < now.astimezone(dt.timezone.utc).date() - dt.timedelta(days=1))
-    retry = st.get("needsRetry") or st.get("ntfyFailed") or st.get("refreshLater") or btc_new   # refreshLater: Xetra-Kurs fehlte noch
+    # refreshLater: 1xGTAA – Xetra-Kurs fehlte noch; levGTAA/MR-Rebound – Ersatz-Signalreihe (^NDX/^BSESN) aktiv, echte (QQQ/INDA) holen
+    retry = st.get("needsRetry") or st.get("ntfyFailed") or st.get("refreshLater") or btc_new
     recent = (now - upd).total_seconds() < 3600
     # Handelstag: Die Bots melden einen Wechsel erst am Handelstag (1xGTAA/levTipsRegime: pendingTrade, levGTAA/MR-Rebound:
     # tradeDate). Hat der Bot seit Beginn dieses Tages noch nicht gerechnet, waere die Meldung bis zum naechsten (oft
@@ -149,7 +150,7 @@ def decide(st, now, exp=None, last_run=None):
         if recent:
             return False, "letzter Lauf vor weniger als 60 min – nächster Versuch später"
         return True, (f"Schluss {exp:%d.%m.} fehlt noch (Bot-Stand {asof:%d.%m.})" if asof < exp
-                      else "Xetra-Kurs fehlte beim letzten Lauf – nachrechnen" if st.get("refreshLater") and not st.get("needsRetry")
+                      else "Nachrechnen gemeldet (Xetra-Kurs fehlte bzw. Ersatz-Signalreihe aktiv)" if st.get("refreshLater") and not st.get("needsRetry")
                       else "neuer Bitcoin-Tagesschluss – vorläufiges Monatssignal nachrechnen" if btc_new and not st.get("needsRetry")
                       else "Wiederholung gemeldet (veraltete Kurse / Push fehlgeschlagen)")
     today = now.astimezone(TZ).date()

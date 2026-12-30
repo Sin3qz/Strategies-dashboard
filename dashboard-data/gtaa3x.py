@@ -7,9 +7,12 @@ Regel wie levGTAA, nur mit diesen Abweichungen:
   - Trend nur SMA10 > SMA150 (kein Mittel über mehrere Längen)
   - zulässig: Momentum > 0 und Trend positiv; die besten 3 zulässigen je 1/3, fehlende Plätze -> Cash
   - kein Vol-Target
-Gleich wie levGTAA: Signale auf 1x-Kursen (QQQ, BTC-USD, TLT, GC=F, dazu ^STOXX50E und der WTI-Future CL=F;
-Nasdaq hier über die ganze Historie mit QQQ, also mit Dividenden – das Modell hat keinen Bot, dessen frühere
-Entscheidungen zu erhalten wären),
+Gleich wie levGTAA: Signale auf 1x-Kursen mit Ausschüttungen (Total Return): QQQ, BTC-USD, TLT, GC=F, dazu
+EXW1.DE (iShares Core EURO STOXX 50 UCITS ETF (DE), ausschüttend, von Yahoo dividendenbereinigt, in EUR wie früher
+der Kursindex ^STOXX50E; ab 01/2008) und USO (United States Oil Fund: gerollte WTI-Futures mit Zinsertrag – das, was
+ein 2x-WTI-ETP abbildet; vorher der Front-Future CL=F ohne Rollrendite). Alle Reihen über die ganze Historie (das
+Modell hat keinen Bot, dessen frühere Entscheidungen zu erhalten wären). Vorher (bis 12/2026): ^STOXX50E und CL=F;
+die Umstellung ändert 42 von 227 Monatsentscheidungen, CAGR/Max-DD/Sortino fast gleich.
 Signal am letzten US-Handelstag des Monats, Handel am ersten Handelstag danach, Bitcoin mit dem jüngsten
 abgeschlossenen Tagesschluss vor dem Handelstag (Bot-Funktion btc_override).
 
@@ -21,7 +24,7 @@ os.chdir(repo); sys.path.insert(0, repo)
 import numpy as np, pandas as pd
 from strategies import runner as R, common as U
 
-EXTRA = {"EU50": "^STOXX50E", "WTI": "CL=F"}
+EXTRA = {"EU50": "EXW1.DE", "WTI": "USO"}            # Total Return (bis 12/2026: ^STOXX50E, CL=F)
 ORDER = list(R.AL) + list(EXTRA)                     # NASDAQ100, BTC, UST_IEF, GOLD, EU50, WTI
 MONTHS, S, L, N = (1, 3, 6, 9), 10, 150, 3
 START = "2008-01-01"
