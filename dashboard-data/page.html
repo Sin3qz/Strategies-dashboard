@@ -1317,7 +1317,14 @@
     // Abruf von wikifolio.com gestört: Kennzahlen dieser Karte sind der letzte gespeicherte Stand – direkt an der Karte sagen
     const h = (rowsOf('health') || []).find((r) => r.id === `wf_${el.dataset.key}`);
     el.replaceChildren();
-    if (w && h && (h.status === 'fallback' || h.status === 'error')) {
+    if (w && w.ls) {                                    // wikifolio.com gesperrt: Kurs vom Börsenplatz Lang & Schwarz
+      const b = document.createElement('span'); b.className = 'sd-badge sd-badge-warn';
+      b.textContent = `Kurs L&S ${deDate(w.ls.time).slice(0, 6)}`;
+      b.title = `Kurs, Wertentwicklung, Höchststand und max. Verlust von Lang & Schwarz (Mitte Geld/Brief, ${deDate(w.ls.time)} ${String(w.ls.time).slice(11, 16)} Uhr); `
+        + `übrige Kennzahlen vom ${deDate(w.ls.wf_asOf)}, weil wikifolio.com den automatischen Abruf derzeit sperrt`
+        + (h && (h.status === 'fallback' || h.status === 'error') ? `. Letzter Lauf: ${h.detail}` : '');
+      el.appendChild(b);
+    } else if (w && h && (h.status === 'fallback' || h.status === 'error')) {
       const b = document.createElement('span'); b.className = 'sd-badge sd-badge-warn';
       b.textContent = `Stand ${deDate(w.asOf).slice(0, 6)}`;
       b.title = `Kennzahlen vom ${deDate(w.asOf)}: ${h.detail || 'Abruf von wikifolio.com gestört'}`;
@@ -1775,11 +1782,15 @@
     description: 'Netto-Zufluss im laufenden Monat: investiertes Kapital jetzt minus investiertes Kapital am Monatsanfang × (Indexstand jetzt ÷ Indexstand am Monatsanfang). Monatsanfang = letzter Eintrag des Vormonats aus der eigenen Aufzeichnung, sonst der erste Eintrag des Monats.',
     inputs: ['wikifolio_history', 'wikifolios'],
     fn: (wikifolio_history, wikifolios) => wikifolios.map((w) => {
-      const month = String(w.asOf).slice(0, 7);
-      const rows = wikifolio_history.filter((r) => r.key === w.key).sort((a, b) => (a.date < b.date ? -1 : 1));
+      // nur Tage mit investiertem Kapital (Zeilen von Lang & Schwarz haben nur den Kurs). Kurs von L&S: das investierte
+      // Kapital ist vom letzten wikifolio-Stand, also auch Indexstand und Monat von diesem Tag
+      const rows = wikifolio_history.filter((r) => r.key === w.key && r.invested !== '' && r.invested != null).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const day = String(w.ls ? w.ls.wf_asOf : w.asOf).slice(0, 10), month = day.slice(0, 7);
       const before = rows.filter((r) => r.date.slice(0, 7) < month), inm = rows.filter((r) => r.date.slice(0, 7) === month);
       const base = before.length ? before[before.length - 1] : inm[0];
-      const inv0 = base ? Number(base.invested) : NaN, p0 = base ? Number(base.price) : NaN, inv = Number(w.invested), p = Number(w.price);
+      const atDay = rows.filter((r) => r.date <= day).pop();
+      const inv0 = base ? Number(base.invested) : NaN, p0 = base ? Number(base.price) : NaN, inv = Number(w.invested);
+      const p = w.ls ? (atDay ? Number(atDay.price) : NaN) : Number(w.price);
       const ok2 = [inv0, p0, inv, p].every((x) => isFinite(x)) && p0 > 0;
       return {key: w.key, flow_month: ok2 ? Math.round(inv - inv0 * p / p0) : null, since: base ? base.date : null};
     }),

@@ -89,6 +89,15 @@ Jeder Lauf meldet sich dann am Ende (Schritt „Lebenszeichen an healthchecks.io
 Bleibt das Lebenszeichen länger als Period + Grace aus, schickt healthchecks.io eine Nachricht. Ohne Secret wird der Schritt
 übersprungen.
 
+## wikifolio-Kurs bei Sperre von wikifolio.com
+wikifolio.com lehnt automatische Abrufe derzeit ab; das Dashboard umgeht das nicht (höchstens alle 2 Stunden ein normaler
+Versuch). Solange die Sperre besteht, kommen **Kurs, Wertentwicklung (seit Start, Jahr, 30 Tage), Höchststand und max.
+Verlust** von **Lang & Schwarz Exchange** (ls-tc.de, Handelsplatz des Emittenten; robots.txt erlaubt den Abruf): Mitte aus
+Geld und Brief der Zertifikate DE000LS9WAN2 (LevGTAA) und DE000LS9WC13 (LevTipsRegime), Bezugsverhältnis 1:1 zum
+wikifolio-Index. Ein Abruf je wikifolio und Lauf, ehrlicher User-Agent, Prüfung auf ISIN und Plausibilität. Die übrigen
+Kennzahlen (Rangliste, Volatilität, Kapital …) bleiben vom letzten wikifolio-Stand; die Karte zeigt „Kurs L&S“ mit Details.
+In `data/wikifolio_history.csv` stehen diese Tage mit `src=ls`; sobald wikifolio.com wieder liefert, hat es Vorrang.
+
 ## Kursabgleich mit zweiter Quelle
 Alle Bots rechnen nur mit Yahoo-Kursen. `dashboard-data/pricecheck.py` vergleicht bei jedem Lauf die Yahoo-Schlusskurse der
 letzten 10 Handelstage jedes Signalwerts mit einer zweiten Quelle:
