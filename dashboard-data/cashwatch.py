@@ -16,6 +16,8 @@ Geldmarkt-Anteil steigt kaum). Alarm, wenn das Cash negativ ist. Ergebnis in dat
 """
 import csv, datetime as dt, json, math, os
 
+from tradecal import wf_trade_day
+
 URL = "https://sin3qz.github.io/Strategies-dashboard/#rechner"
 STRAT = {"levgtaa": "levgtaa", "levtipsregime": "levtips"}
 NAME = {"levgtaa": "LevGTAA", "levtipsregime": "LevTipsRegime"}
@@ -32,13 +34,6 @@ def _load(path, default):
 
 def _d(s):
     return dt.date.fromisoformat(str(s)[:10]) if s else None
-
-
-def _next_bd(d):
-    d += dt.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += dt.timedelta(days=1)
-    return d
 
 
 def crit_met(w):
@@ -68,7 +63,8 @@ def estimate(key, w, hist, strat, alloc, ps, holds, px, today):
 
     s = next((x for x in strat if x["key"] == key), {})
     created = _d(w.get("created"))
-    trade = _d(s.get("tradeDate")) or (_next_bd(_d(s["since"])) if s.get("since") else None) or created
+    trade = wf_trade_day(_d(s.get("since")), _d(s.get("tradeDate"))) if (s.get("tradeDate") or s.get("since")) else None
+    trade = trade or created
     trade = max(trade, created) if (trade and created) else trade
     if trade and trade > today:                     # Handel steht erst noch an (Signal gefallen, Handelstag kommt):
         trade = created                             # bis dahin bleibt die Eingabe gültig, sie liegt nicht „vor“ ihm
