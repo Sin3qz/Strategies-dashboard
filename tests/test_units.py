@@ -457,3 +457,13 @@ class KickToken(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_wf_trade_day_xetra():
+    import tradecal as T
+    d = dt.date
+    assert T.wf_trade_day(d(2026, 12, 30)) == d(2027, 1, 4)      # US 31.12. offen, Xetra zu -> 04.01.
+    assert T.wf_trade_day(d(2027, 1, 15)) == d(2027, 1, 19)      # US-Feiertag 18.01. (MLK) -> 19.01.
+    assert T.wf_trade_day(d(2026, 4, 2)) == d(2026, 4, 7)        # Karfreitag zu, Ostermontag Xetra zu
+    assert T.wf_trade_day(None, d(2026, 5, 1)) == d(2026, 5, 4)  # Bot-Handelstag 1. Mai -> naechster Xetra-Tag
+    assert T.wf_trade_day(d(2026, 12, 22)) == d(2026, 12, 23)

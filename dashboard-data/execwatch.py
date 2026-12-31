@@ -12,6 +12,8 @@ import csv
 import datetime as dt
 import json
 import os
+
+from tradecal import wf_trade_day
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Berlin")
@@ -36,13 +38,6 @@ def _load(path, default):
 
 def _d(s):
     return dt.date.fromisoformat(str(s)[:10]) if s else None
-
-
-def _next_bd(d):
-    d += dt.timedelta(days=1)
-    while d.weekday() >= 5:
-        d += dt.timedelta(days=1)
-    return d
 
 
 def _f(v):
@@ -97,10 +92,10 @@ def ist_of(key, log, holds, prices):
 
 
 def trade_date(key, strat, wfs):
-    """Letzter Bot-Handelstag (wie der Cash-Wächter): levGTAA tradeDate, levTipsRegime Handelstag nach „since“."""
+    """Letzter Bot-Handelstag (wie der Cash-Wächter): levGTAA tradeDate, levTipsRegime Handelstag nach „since“; Xetra-Feiertag -> nächster Xetra-Tag (tradecal.py)."""
     s = next((x for x in strat if x.get("key") == key), {})
     created = _d(next((w.get("created") for w in wfs if w.get("key") == key), None))
-    t = _d(s.get("tradeDate")) or (_next_bd(_d(s["since"])) if s.get("since") else None)
+    t = wf_trade_day(_d(s.get("since")), _d(s.get("tradeDate"))) if (s.get("tradeDate") or s.get("since")) else None
     return max(t, created) if (t and created) else (t or created)
 
 
