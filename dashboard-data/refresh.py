@@ -963,10 +963,10 @@ def calendars():
         now = pd.Timestamp.now(tz="UTC")
         sch = mcal.get_calendar("XNYS").schedule(start_date=(now - pd.Timedelta(days=30)).date(), end_date=(now + pd.Timedelta(days=30)).date())
         done, nxt = sch[sch["market_close"] <= now], sch[sch["market_close"] > now]
-        de = mcal.get_calendar("XETR").schedule(start_date=now.date(), end_date=(now + pd.Timedelta(days=100)).date())
+        de = mcal.get_calendar("XETR").schedule(start_date=(now - pd.Timedelta(days=50)).date(), end_date=(now + pd.Timedelta(days=100)).date())
         de_days = {d.date() for d in de.index}
         closed = []
-        for d in pd.bdate_range(now.date(), (now + pd.Timedelta(days=90)).date()):
+        for d in pd.bdate_range((now - pd.Timedelta(days=45)).date(), (now + pd.Timedelta(days=90)).date()):   # ab -45 Tage: auch der letzte Monatshandel
             if d.date() not in de_days:
                 after = [x for x in sorted(de_days) if x > d.date()]
                 closed.append({"date": d.date().isoformat(), "next": after[0].isoformat() if after else None})

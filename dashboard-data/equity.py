@@ -271,6 +271,9 @@ def targets(mode, dec):
     return rows
 
 
+XETRA_OPEN = None   # Xetra-Handelstage (gesetzt in run): an Xetra-Feiertagen wird erst am naechsten Xetra-Tag gehandelt
+
+
 def simulate(mode, dec, prices, grid, own=None, issues=None, not_before=None, cash_in=CASH_IN):
     tg = targets(mode, dec)
     used = sorted({p for _, w, _ in tg for p in w} | ({"SPX3", "BTC1", "UST3"} if mode.startswith("levtips") else set()))
@@ -282,6 +285,8 @@ def simulate(mode, dec, prices, grid, own=None, issues=None, not_before=None, ca
     prev = None
     for d, w, monthly in tg:
         pos = grid.searchsorted(d, side="right")               # naechster Handelstag nach dem Signal
+        while XETRA_OPEN is not None and pos < len(grid) and grid[pos] not in XETRA_OPEN:
+            pos += 1                                           # wie im wikifolio: Xetra zu -> naechster Xetra-Tag
         if pos >= len(grid):
             continue
         sig = tuple(sorted((k, round(v, 4)) for k, v in w.items()))
@@ -413,6 +418,13 @@ def run(work, out_dir, grid_start="2009-01-01"):
     end = pd.Timestamp.today().normalize()
     sched = mcal.get_calendar("XNYS").schedule(start_date=grid_start, end_date=end)
     grid = pd.DatetimeIndex(pd.to_datetime(sched.index.date))
+    global XETRA_OPEN
+    try:
+        xs = mcal.get_calendar("XETR").schedule(start_date=grid_start, end_date=end + pd.Timedelta(days=14))
+        XETRA_OPEN = set(pd.to_datetime(xs.index.date))
+    except Exception as e:
+        print("Xetra-Kalender nicht verfügbar (Handel am nächsten US-Handelstag):", e)
+        XETRA_OPEN = None
     dec = {m: pd.read_csv(os.path.join(work, f"decisions_{m}.csv")) for m in ("levgtaa", "mrrebound", "1xgtaa", "levtips")}
     f3 = os.path.join(work, "decisions_3xgtaa.csv")              # Vergleichsmodell (gtaa3x.py); fehlt es, laufen die anderen weiter
     if os.path.exists(f3):

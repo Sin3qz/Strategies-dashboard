@@ -131,11 +131,14 @@ def decide(st, now, exp=None, last_run=None):
     # refreshLater: 1xGTAA – Xetra-Kurs fehlte noch; levGTAA/MR-Rebound – Ersatz-Signalreihe (^NDX/^BSESN) aktiv, echte (QQQ/INDA) holen
     retry = st.get("needsRetry") or st.get("ntfyFailed") or st.get("refreshLater") or btc_new
     recent = (now - upd).total_seconds() < 3600
-    # Handelstag: Die Bots melden einen Wechsel erst am Handelstag (1xGTAA/levTipsRegime: pendingTrade, levGTAA/MR-Rebound:
+    # Handelstag: Die Bots melden einen Wechsel erst am Handelstag im wikifolio (1xGTAA/levTipsRegime: pendingTrade, levGTAA/MR-Rebound:
     # tradeDate). Hat der Bot seit Beginn dieses Tages noch nicht gerechnet, waere die Meldung bis zum naechsten (oft
     # stark verspaeteten) GitHub-Lauf liegen geblieben. Massgeblich ist der letzte Workflow-Lauf, nicht die Status-Datei
     # (ein Lauf ohne Aenderung schreibt sie nicht neu) – so wird je Handelstag hoechstens einmal angestossen.
     tday = st.get("pendingTrade") or st.get("tradeDate")
+    if tday:                                 # Meldung kommt am Handelstag im wikifolio (Xetra-Feiertag -> naechster Xetra-Tag)
+        from tradecal import wf_trade_day
+        tday = wf_trade_day(None, dt.date.fromisoformat(str(tday)[:10])).isoformat()
     seen = (last_run or upd).astimezone(TZ).date()
     trade_due = False
     if tday:
