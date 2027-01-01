@@ -36,6 +36,15 @@ def _num(v):
 TIPS_TEXT = {"MARKET": "Markt (100 % 3x S&P 500)", "IEF": "3x IEF (US-Treasury 7-10y)", "CASH": "Cash (XEON)"}
 
 
+def _wf_day(dec):
+    """Handelstag im wikifolio zur Entscheidung auf den Schluss `dec` (ISO-Datum) als TT.MM.JJJJ."""
+    try:
+        from tradecal import wf_trade_day
+        return wf_trade_day(dt.date.fromisoformat(str(dec)[:10])).strftime("%d.%m.%Y")
+    except Exception:
+        return "nächsten Handelstag"
+
+
 def _last(path):
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))[-1]
@@ -131,7 +140,7 @@ def preview_alerts(out_dir, state, now=None):
             htxt += f" · {hrest * 100:.1f} % Cash (XEON)".replace(".", ",")
         btc = " (Bitcoin vorläufig)" if row.get("btc_final") in ("0", 0, "False") else ""
         out.append((f"{LABEL[mode]}: Monatsentscheidung heute",
-                    f"Heute zum US-Schluss entscheidet {LABEL[mode]} (gehandelt am nächsten Handelstag).\n"
+                    f"Heute zum US-Schluss entscheidet {LABEL[mode]} (gehandelt am {_wf_day(today)}).\n"
                     f"Stand Schluss {row['date']}{btc}: {txt}\nGehalten: {htxt}\n"
                     f"-> {'voraussichtlich Umschichtung der Bausteine' if key != hkey else 'voraussichtlich gleiche Bausteine (Gewichte können sich ändern)'}"
                     " – entscheidend ist der Schluss heute; die knappsten Schalter zeigt die Seite Signale."))

@@ -467,3 +467,36 @@ def test_wf_trade_day_xetra():
     assert T.wf_trade_day(d(2026, 4, 2)) == d(2026, 4, 7)        # Karfreitag zu, Ostermontag Xetra zu
     assert T.wf_trade_day(None, d(2026, 5, 1)) == d(2026, 5, 4)  # Bot-Handelstag 1. Mai -> naechster Xetra-Tag
     assert T.wf_trade_day(d(2026, 12, 22)) == d(2026, 12, 23)
+
+
+def test_kick_trade_day_xetra():
+    """Bot-Anstoss am Handelstag im wikifolio: US-Handelstag 01.05. (Xetra zu) -> erst am 04.05."""
+    utc = dt.timezone.utc
+    st = {"updated": "2026-04-30T23:05:00+00:00", "asOf": "2026-04-30", "tradeDate": "2026-05-01"}
+    ok, why = K.decide(st, dt.datetime(2026, 5, 1, 9, 0, tzinfo=utc), exp=dt.date(2026, 4, 30),
+                       last_run=dt.datetime(2026, 4, 30, 23, 0, tzinfo=utc))
+    assert not ok, why
+    st["asOf"] = "2026-05-01"
+    ok, why = K.decide(st, dt.datetime(2026, 5, 4, 9, 0, tzinfo=utc), exp=dt.date(2026, 5, 1),
+                       last_run=dt.datetime(2026, 5, 2, 23, 0, tzinfo=utc))
+    assert ok and "Handelstag 04.05." in why, why
+
+
+def test_equity_trade_on_xetra_day():
+    """Performance-Kurven: Signal 30.12.2026, US-Handelstag 31.12. (Xetra zu) -> Umschichtung erst am 04.01.2027."""
+    import pandas as pd
+    import equity as EQ
+    grid = pd.DatetimeIndex(pd.to_datetime(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"]))
+    flat = pd.Series(100.0, index=grid)
+    prices = {"SPX3": flat, "BTC1": flat, "UST3": pd.Series([100, 100, 100, 100, 120, 120], index=grid, dtype=float)}
+    dec = pd.DataFrame({"date": ["2026-12-14", "2026-12-30"], "state": ["IEF", "CASH"], "rebalance": ["daily", "daily"]})
+    old = EQ.XETRA_OPEN
+    try:
+        EQ.XETRA_OPEN = None                                         # nur US-Kalender: verkauft am 31.12. (100)
+        us = EQ.simulate("levtips", dec, prices, grid, cash_in=None)
+        EQ.XETRA_OPEN = set(grid) - {pd.Timestamp("2026-12-31")}      # Xetra zu am 31.12.: verkauft am 04.01. (120)
+        de = EQ.simulate("levtips", dec, prices, grid, cash_in=None)
+    finally:
+        EQ.XETRA_OPEN = old
+    assert abs(us.iloc[-1] / us.iloc[0] - 1.0) < 0.01, us.tolist()
+    assert abs(de.iloc[-1] / de.iloc[0] - 1.2) < 0.01, de.tolist()
