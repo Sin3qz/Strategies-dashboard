@@ -1868,10 +1868,16 @@
     else if (s.pendingTrade) t = `Wechsel erkannt — handeln am ${deDate(wf(s.pendingTrade))}`;
     else {
       t = 'heute kein Handel'; trade = false;
-      const upcoming = s.tradeDate && wf(s.tradeDate) > new Date().toISOString().slice(0, 10);   // Monatssignal steht, Handel noch offen
-      if (el.dataset.plain) t += s.rebalance === 'monthly' && upcoming ? ` · nächster Handel ${deDate(wf(s.tradeDate))} (Signal Schluss ${deDate(s.decisionDate)}${s.btcFinal === false ? `; Bitcoin vorläufig bis Schluss ${deDate(s.btcTarget)}` : ''})`
+      const nx = s.rebalance !== 'monthly' && s.since && window.sdFresh && window.sdFresh.nextSession(s.since), td = nx && wf(nx);
+      if (td === tdy) { t = `heute im wikifolio handeln (Signal Schluss ${deDate(s.since)})`; trade = true; }   // taeglich: Wechsel-Handel heute (z. B. nach Xetra-Feiertag)
+      else if (s.rebalance === 'monthly' && s.tradeDate && wf(s.tradeDate) === tdy) { t = `heute im wikifolio handeln (Monatssignal Schluss ${deDate(s.decisionDate)})`; trade = true; }   // Bot-Meldung des Tages noch nicht da
+      const upcoming = s.tradeDate && wf(s.tradeDate) > tdy;   // Monatssignal steht, Handel noch offen
+      if (trade) { /* Handelstag: Text steht */ }
+      else if (el.dataset.plain) t += s.rebalance === 'monthly' && upcoming ? ` · nächster Handel ${deDate(wf(s.tradeDate))} (Signal Schluss ${deDate(s.decisionDate)}${s.btcFinal === false ? `; Bitcoin vorläufig bis Schluss ${deDate(s.btcTarget)}` : ''})`
         : s.rebalance === 'monthly' && s.nextRebalance ? ` · nächster Handel ${deDate(wf(s.nextRebalance))} (Signal Schluss ${deDate(s.nextDecision)})`
-        : ` · täglich geprüft${Number(s.cooldown) > 0 ? `, Cooldown noch ${s.cooldown} Tage` : ''}`;
+        : `${td && td > tdy ? ` · nächster Handel ${deDate(td)} (Signal Schluss ${deDate(s.since)})` : ''} · täglich geprüft${Number(s.cooldown) > 0 ? `, Cooldown noch ${s.cooldown} Tage` : ''}`;
+      else if (td && td > tdy) t += ` · nächster Handel ${deDate(td)}`;
+      else if (s.rebalance === 'monthly' && upcoming) t += ` · nächster Handel ${deDate(wf(s.tradeDate))}`;
     }
     el.textContent = el.dataset.plain ? t : t.charAt(0).toUpperCase() + t.slice(1);
     if (trade) el.classList.add(el.dataset.plain ? 'sd-badge-warn' : 'trade');
